@@ -67,8 +67,11 @@ export default function LinksEditor({token, run}) {
   };
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/links`)
-      .then((r) => (r.ok ? r.json() : {links: []}))
+    // The signed-in list includes hidden links; fall back to the public one
+    // for a Worker that predates /api/links/all.
+    api
+      .listLinks(token)
+      .catch(() => fetch(`${API_BASE_URL}/api/links`).then((r) => (r.ok ? r.json() : {links: []})))
       .then(({links: saved}) => {
         if (saved?.length) {
           setLinks(saved);
@@ -79,7 +82,7 @@ export default function LinksEditor({token, run}) {
         }
       })
       .catch(() => setLinks([]));
-  }, []);
+  }, [token]);
 
   if (links === null) return <p className="status">Loading links…</p>;
 
@@ -111,7 +114,8 @@ export default function LinksEditor({token, run}) {
       setLinks(saved);
       setDirty(false);
       setSeeded(false);
-      return `Published ${saved.length} link(s) to /projects.`;
+      const hidden = saved.filter((l) => l.hidden).length;
+      return `Published ${saved.length - hidden} link(s) to /projects${hidden ? `, ${hidden} hidden` : ''}.`;
     });
 
   return (
@@ -132,7 +136,7 @@ export default function LinksEditor({token, run}) {
       </div>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onImageChosen} />
       {links.map((link, i) => (
-        <div key={i} className="link-row">
+        <div key={i} className={`link-row${link.hidden ? ' hidden-link' : ''}`}>
           <button
             className="face-thumb"
             title={link.image ? 'Replace face image' : 'Upload a face image (screenshot of the site)'}
@@ -182,6 +186,13 @@ export default function LinksEditor({token, run}) {
             <option value="parallax">parallax</option>
           </select>
           <span className="link-buttons">
+            <button
+              className={link.hidden ? 'hidden-toggle on' : 'hidden-toggle'}
+              onClick={() => edit(i, 'hidden', !link.hidden)}
+              title={link.hidden ? 'Hidden from the site — click to show' : 'Shown on the site — click to hide'}
+            >
+              {link.hidden ? 'hidden' : 'shown'}
+            </button>
             {link.image && (
               <button onClick={() => removeImage(i)} title="Remove face image">🖼✕</button>
             )}

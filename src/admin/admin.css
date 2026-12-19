@@ -848,3 +848,17 @@ button.danger:hover {
   padding: 6px 10px;
   font-size: 13px;
 }
+
+.link-row.hidden-link > :not(.link-buttons) {
+  opacity: 0.45;
+}
+
+.link-buttons .hidden-toggle {
+  min-width: 62px;
+}
+
+.link-buttons .hidden-toggle.on {
+  background: #3a3020;
+  border-color: #6a5530;
+  color: #e0b860;
+}

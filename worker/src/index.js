@@ -9,7 +9,7 @@
  * Public endpoints:
  *   GET  /api/gallery          -> {data: [{name, color}]} of published photos
  *   GET  /images/<name>        -> the image bytes
- *   GET  /api/links            -> {links} curated for the Projects page
+ *   GET  /api/links            -> {links} curated for the Projects page (minus hidden)
  *   GET  /api/paths            -> {paths} short URLs resolved by the site's 404.html
  *
  * Admin endpoints (require a Google OIDC ID token in `Authorization: Bearer`,
@@ -19,6 +19,7 @@
  *   PATCH  /api/photos/<name>  -> update {published, color, palette}
  *   DELETE /api/photos/<name>  -> remove image and manifest entry
  *   POST   /api/sync           -> register bucket objects missing from manifest
+ *   GET    /api/links/all      -> every link, including hidden ones
  *   PUT    /api/links          -> replace {links}
  *   PUT    /api/paths          -> replace {paths}
  */
@@ -108,6 +109,16 @@ async function loadManifest(env) {
     return await obj.json();
   } catch {
     return {photos: {}};
+  }
+}
+
+async function loadLinks(env) {
+  const obj = await env.PHOTOS.get(LINKS_KEY);
+  if (!obj) return [];
+  try {
+    return (await obj.json()).links ?? [];
+  } catch {
+    return [];
   }
 }
 
@@ -207,16 +218,12 @@ async function handle(request, env) {
   }
 
   if (method === 'GET' && url.pathname === '/api/links') {
-    const obj = await env.PHOTOS.get(LINKS_KEY);
-    const body = obj ? await obj.text() : '{"links":[]}';
-    return new Response(body, {
-      status: 200,
-      headers: {
-        'content-type': 'application/json',
-        ...cors,
-        'access-control-allow-origin': '*',
-        'cache-control': 'public, max-age=60'
-      }
+    // Hidden links are left out entirely, not just unrendered.
+    const links = (await loadLinks(env)).filter((l) => !l.hidden);
+    return json({links}, 200, {
+      ...cors,
+      'access-control-allow-origin': '*',
+      'cache-control': 'public, max-age=60'
     });
   }
 
@@ -328,6 +335,10 @@ async function handle(request, env) {
     }
   }
 
+  if (method === 'GET' && url.pathname === '/api/links/all') {
+    return json({links: await loadLinks(env)}, 200, cors);
+  }
+
   if (method === 'PUT' && url.pathname === '/api/links') {
     let data;
     try {
@@ -344,6 +355,7 @@ async function handle(request, env) {
         url: String(l.url ?? '').slice(0, 300),
         description: String(l.description ?? '').slice(0, 300),
         tag: String(l.tag ?? '').slice(0, 40),
+        hidden: Boolean(l.hidden),
         image: /^[a-z0-9-]{1,60}$/.test(l.image ?? '') ? l.image : '',
         imageV: Number(l.imageV) || 0,
         motion: ['still', 'drift', 'zoom', 'sway', 'parallax'].includes(l.motion)
