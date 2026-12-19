@@ -1,11 +1,12 @@
 import {API_BASE_URL} from '../config.js';
 import {formatBytes} from './imageTools.js';
 import PathsEditor from './PathsEditor.jsx';
+import SettingsEditor from './SettingsEditor.jsx';
 
 // Pages built into this site; they win over any configured path.
 const PAGES = [
   {path: '/', label: 'Gallery', note: 'photos, arranged by color'},
-  {path: '/projects/', label: 'Projects', note: 'links + GitHub repos'},
+  {path: '/projects/', label: 'Projects', note: 'apps and repos (the Projects view)'},
   {path: '/blog/', label: 'Blog', note: 'Markdown posts from posts/ in the repo'},
   {path: '/terrain/', label: 'Terrain', note: 'placeholder until its repo publishes to Pages'},
   {path: '/familytree/', label: 'Family Tree', note: 'placeholder until its repo publishes to Pages'},
@@ -57,10 +58,12 @@ export default function SitePanel({token, run, photos, email, onOpenTab}) {
         </div>
       </div>
 
+      <SettingsEditor token={token} run={run} />
+
       <div className="links-panel">
         <div className="match-head">
           <span>
-            <strong>Pages</strong> — built into the site
+            <strong>URLs</strong> — built into the site
           </span>
         </div>
         <ul className="page-list">

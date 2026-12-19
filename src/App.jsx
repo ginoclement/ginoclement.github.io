@@ -3,7 +3,6 @@ import bundledImages from './images.json';
 import {API_BASE_URL, imageUrl} from './config.js';
 import {hueSortKey} from './lib/color.js';
 import ImageBox from './ImageBox.jsx';
-import Projects from './Projects.jsx';
 import ColorSpace from './views/ColorSpace.jsx';
 import Wall from './views/Wall.jsx';
 import Threads from './views/Threads.jsx';
@@ -11,6 +10,7 @@ import Timeline from './views/Timeline.jsx';
 import Folders from './views/Folders.jsx';
 import Stats from './views/Stats.jsx';
 import Mosaic from './views/Mosaic.jsx';
+import ProjectsPortfolio from './views/ProjectsPortfolio.jsx';
 import './App.css';
 
 const VIEWS = [
@@ -20,11 +20,12 @@ const VIEWS = [
   {key: 'timeline', label: 'Timeline'},
   {key: 'folders', label: 'Collections'},
   {key: 'stats', label: 'Stats'},
-  {key: 'mosaic', label: 'Mosaic'}
+  {key: 'mosaic', label: 'Mosaic'},
+  {key: 'projects', label: 'Projects'}
 ];
 
-// /projects is its own built page (projects/index.html) that opens the panel;
-// opening and closing it keeps the URL in step without a reload.
+// /projects is its own built page (projects/index.html) that opens the
+// Projects view.
 function isProjectsPath() {
   return /^\/projects\/?$/.test(window.location.pathname);
 }
@@ -36,7 +37,8 @@ const HINTS = {
   timeline: 'a color diary in capture order',
   folders: 'collections and their color signatures',
   stats: 'shooting habits, from EXIF',
-  mosaic: 'photos made of photos'
+  mosaic: 'photos made of photos',
+  projects: 'selected work, previewed live'
 };
 
 export default function App() {
@@ -44,11 +46,11 @@ export default function App() {
   // (null = still loading); the bundled snapshot is only a fallback for when
   // the API can't be reached, or for API-less builds.
   const [images, setImages] = useState(API_BASE_URL ? null : bundledImages.data);
-  const [view, setView] = useState('colors');
+  const [view, setView] = useState(() => (isProjectsPath() ? 'projects' : 'colors'));
   const [selected, setSelected] = useState(null);
   const [simTarget, setSimTarget] = useState(null);
-  const [showProjects, setShowProjects] = useState(isProjectsPath);
   const [playing, setPlaying] = useState(false);
+  const [settings, setSettings] = useState(null);
 
   useEffect(() => {
     if (!API_BASE_URL) return;
@@ -56,20 +58,37 @@ export default function App() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
       .then((json) => setImages(json.data ?? []))
       .catch(() => setImages(bundledImages.data));
+    fetch(`${API_BASE_URL}/api/settings`)
+      .then((r) => (r.ok ? r.json() : {views: {}}))
+      .then((json) => setSettings(json.views ?? {}))
+      .catch(() => setSettings({}));
   }, []);
 
+  // Pages hidden in the admin's site settings drop out of the nav.
+  const visibleViews = useMemo(
+    () => VIEWS.filter((v) => settings?.[v.key] !== false),
+    [settings]
+  );
+
   useEffect(() => {
-    const onPop = () => setShowProjects(isProjectsPath());
+    if (visibleViews.length && !visibleViews.some((v) => v.key === view)) {
+      setView(visibleViews[0].key);
+    }
+  }, [visibleViews, view]);
+
+  // /projects/ is its own built page; keep the URL in step with the view.
+  useEffect(() => {
+    if ((view === 'projects') !== isProjectsPath()) {
+      window.history.pushState(null, '', view === 'projects' ? '/projects/' : '/');
+    }
+  }, [view]);
+
+  useEffect(() => {
+    const onPop = () =>
+      setView((current) => (isProjectsPath() ? 'projects' : current === 'projects' ? 'colors' : current));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-
-  const openProjects = (open) => {
-    setShowProjects(open);
-    if (open !== isProjectsPath()) {
-      window.history.pushState(null, '', open ? '/projects/' : '/');
-    }
-  };
 
   const list = images ?? [];
 
@@ -109,7 +128,7 @@ export default function App() {
         </div>
         <nav>
           <div className="view-nav">
-            {VIEWS.map((v) => (
+            {visibleViews.map((v) => (
               <button
                 key={v.key}
                 className={`nav-btn${view === v.key ? ' active' : ''}`}
@@ -119,16 +138,6 @@ export default function App() {
               </button>
             ))}
           </div>
-          <a
-            className="nav-btn"
-            href="/projects/"
-            onClick={(e) => {
-              e.preventDefault();
-              openProjects(true);
-            }}
-          >
-            Projects
-          </a>
           <a className="nav-btn" href="/blog/">
             Blog
           </a>
@@ -142,8 +151,7 @@ export default function App() {
           </a>
         </nav>
       </header>
-      <Projects open={showProjects} onClose={() => openProjects(false)} />
-      {images?.length === 0 && (
+      {images?.length === 0 && view !== 'projects' && (
         <p className="status-msg">No photos published yet — check back soon.</p>
       )}
       <ImageBox
@@ -177,6 +185,7 @@ export default function App() {
           {view === 'folders' && <Folders images={list} onSelect={setSelected} />}
           {view === 'stats' && <Stats images={list} onSelect={setSelected} />}
           {view === 'mosaic' && <Mosaic images={list} />}
+          {view === 'projects' && <ProjectsPortfolio />}
         </main>
       )}
     </div>
