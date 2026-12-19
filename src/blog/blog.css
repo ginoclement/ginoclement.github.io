@@ -1,0 +1,246 @@
+:root {
+  --bg: #fafafb;
+  --text: #222;
+  --muted: #777;
+  --rule: #e4e4ea;
+  --surface: #f0f1f5;
+  --link: #3552b8;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121216;
+    --text: #e6e6ec;
+    --muted: #9a9aad;
+    --rule: #2a2a36;
+    --surface: #1c1c24;
+    --link: #8fa6ec;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.65;
+}
+
+a {
+  color: var(--link);
+}
+
+.blog-header {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 22px 16px 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.blog-header a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.blog-header .home {
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.blog-header nav {
+  display: flex;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.blog-header nav a {
+  color: var(--muted);
+}
+
+.blog-header nav a:hover {
+  color: var(--text);
+}
+
+.blog-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 16px 80px;
+}
+
+.blog-main > h1 {
+  font-size: 32px;
+  margin: 0 0 20px;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list li {
+  border-top: 1px solid var(--rule);
+}
+
+.post-list a {
+  display: block;
+  padding: 18px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.post-list h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.post-list a:hover h2 {
+  color: var(--link);
+}
+
+.post-list p {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+.post-list .empty {
+  padding: 18px 0;
+  color: var(--muted);
+}
+
+.post-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.draft {
+  background: #d9a441;
+  color: #fff;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tags span {
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.post > header {
+  margin-bottom: 28px;
+}
+
+.post h1 {
+  font-size: 34px;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+
+.post h2 {
+  font-size: 23px;
+  margin: 36px 0 10px;
+}
+
+.post h3 {
+  font-size: 18px;
+  margin: 28px 0 8px;
+}
+
+.post .anchor {
+  color: inherit;
+  text-decoration: none;
+}
+
+.post .anchor:hover::after {
+  content: ' #';
+  color: var(--muted);
+}
+
+.post img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.post blockquote {
+  margin: 20px 0;
+  padding: 2px 18px;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+}
+
+.post code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.post pre {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.post pre code {
+  background: none;
+  padding: 0;
+}
+
+.post pre.mermaid {
+  background: none;
+  text-align: center;
+  font-family: inherit;
+  /* Hide the raw source until mermaid swaps in the diagram. */
+  color: transparent;
+}
+
+.post pre.mermaid[data-processed] {
+  color: inherit;
+}
+
+.post table {
+  border-collapse: collapse;
+  width: 100%;
+  display: block;
+  overflow-x: auto;
+}
+
+.post th,
+.post td {
+  border: 1px solid var(--rule);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.post hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 32px 0;
+}
+
+.post-footer {
+  margin-top: 48px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}

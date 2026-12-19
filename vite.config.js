@@ -1,14 +1,17 @@
 import {resolve} from 'node:path';
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
+import blog from './plugins/blog.js';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), blog()],
   build: {
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
-        admin: resolve(import.meta.dirname, 'admin.html')
+        projects: resolve(import.meta.dirname, 'projects/index.html'),
+        admin: resolve(import.meta.dirname, 'admin.html'),
+        notFound: resolve(import.meta.dirname, '404.html')
       }
     }
   }

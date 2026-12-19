@@ -44,5 +44,10 @@ export const api = {
     request(token, 'PUT', '/api/links', {
       body: JSON.stringify({links}),
       headers: {'content-type': 'application/json'}
+    }),
+  savePaths: (token, paths) =>
+    request(token, 'PUT', '/api/paths', {
+      body: JSON.stringify({paths}),
+      headers: {'content-type': 'application/json'}
     })
 };

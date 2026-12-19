@@ -3,7 +3,7 @@
 My personal site: an interactive 3D gallery of my photography. Each photo is a
 dot placed in HSL color space by its dominant color (hue/saturation as polar
 coordinates, lightness as height), rendered with [deck.gl](https://deck.gl).
-Click a dot to view the photo. A Projects panel showcases my other GitHub
+Click a dot to view the photo. The Projects page (`/projects/`) showcases my apps and GitHub
 repositories.
 
 Built with Vite + React, deployed to GitHub Pages by the workflow in
@@ -32,10 +32,27 @@ GitHub Pages (this repo)           Cloudflare
   (drag & drop), publish/unpublish, delete, and run the dominant-color
   K-Means analysis — the same algorithm as `generate/process.py`, ported to
   the browser in `src/admin/kmeans.js`.
+- **Admin tabs**: *Photos* (the library), *Projects* (curated links and the
+  GitHub repos shown at `/projects/`), and *Site* (overview, the fallback
+  snapshot export, and configurable paths).
+- **Paths** configured in the Site tab are short URLs like `/beer` that
+  redirect elsewhere or show a placeholder. They're stored in the bucket as
+  `_paths.json` and resolved client-side by `404.html`, which GitHub Pages
+  serves for any path without a file. Real pages (and other repos published
+  to Pages at `/<repo>/`) take precedence.
 - **Photos** live at the root of an R2 bucket; metadata (dominant color,
   palette, published state) lives in `_manifest.json` in the same bucket.
   Files uploaded straight through the Cloudflare dashboard are adopted with
   the admin's "Sync bucket" button, then colored with "Analyze missing".
+
+## Blog
+
+Posts are Markdown files in `posts/`, named `YYYY-MM-DD-slug.md`, with
+optional front matter (`title`, `description`, `tags`, `draft`).
+`plugins/blog.js` renders them at build time into real pages at
+`/blog/<slug>/` plus an index at `/blog/` (generated into the gitignored
+`blog/` folder). ` ```mermaid ` code blocks render as diagrams. Drafts show
+only under `npm run dev`; push to `master` to publish.
 
 ## One-time setup
 
@@ -98,5 +115,5 @@ pip install -r requirements.txt
 python process.py /path/to/photos --output ../src/images.json
 ```
 
-The admin page's "Export JSON" button downloads the published set in the same
+The admin page's Site tab has an "Export images.json" button that downloads the published set in the same
 format, which is how `src/images.json` (the bundled fallback) gets refreshed.

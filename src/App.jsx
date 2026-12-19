@@ -23,6 +23,12 @@ const VIEWS = [
   {key: 'mosaic', label: 'Mosaic'}
 ];
 
+// /projects is its own built page (projects/index.html) that opens the panel;
+// opening and closing it keeps the URL in step without a reload.
+function isProjectsPath() {
+  return /^\/projects\/?$/.test(window.location.pathname);
+}
+
 const HINTS = {
   colors: 'photography in color space — drag to orbit, click a dot to view',
   wall: 'every photo, arranged by color',
@@ -41,7 +47,7 @@ export default function App() {
   const [view, setView] = useState('colors');
   const [selected, setSelected] = useState(null);
   const [simTarget, setSimTarget] = useState(null);
-  const [showProjects, setShowProjects] = useState(false);
+  const [showProjects, setShowProjects] = useState(isProjectsPath);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -51,6 +57,19 @@ export default function App() {
       .then((json) => setImages(json.data ?? []))
       .catch(() => setImages(bundledImages.data));
   }, []);
+
+  useEffect(() => {
+    const onPop = () => setShowProjects(isProjectsPath());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const openProjects = (open) => {
+    setShowProjects(open);
+    if (open !== isProjectsPath()) {
+      window.history.pushState(null, '', open ? '/projects/' : '/');
+    }
+  };
 
   const list = images ?? [];
 
@@ -100,9 +119,19 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button className="nav-btn" onClick={() => setShowProjects(true)}>
+          <a
+            className="nav-btn"
+            href="/projects/"
+            onClick={(e) => {
+              e.preventDefault();
+              openProjects(true);
+            }}
+          >
             Projects
-          </button>
+          </a>
+          <a className="nav-btn" href="/blog/">
+            Blog
+          </a>
           <a
             className="nav-btn"
             href="https://github.com/ginoclement"
@@ -113,7 +142,7 @@ export default function App() {
           </a>
         </nav>
       </header>
-      <Projects open={showProjects} onClose={() => setShowProjects(false)} />
+      <Projects open={showProjects} onClose={() => openProjects(false)} />
       {images?.length === 0 && (
         <p className="status-msg">No photos published yet — check back soon.</p>
       )}

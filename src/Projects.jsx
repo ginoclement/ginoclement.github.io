@@ -1,8 +1,5 @@
 import {useEffect, useState} from 'react';
-import {API_BASE_URL} from './config.js';
-
-const GITHUB_USER = 'ginoclement';
-const EXCLUDED = new Set(['ginoclement.github.io']);
+import {API_BASE_URL, EXCLUDED_REPOS, GITHUB_USER} from './config.js';
 
 // GitHub's linguist colors for the languages likely to show up.
 const LANGUAGE_COLORS = {
@@ -53,7 +50,7 @@ export default function Projects({open, onClose}) {
       .then((list) =>
         setRepos(
           list
-            .filter((r) => !r.fork && !EXCLUDED.has(r.name))
+            .filter((r) => !r.fork && !EXCLUDED_REPOS.has(r.name))
             .sort(
               (a, b) =>
                 b.stargazers_count - a.stargazers_count ||

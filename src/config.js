@@ -8,6 +8,10 @@ export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '')
 // GOOGLE_CLIENT_ID on the Worker.
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
 
+// GitHub account whose public repos fill the Projects page, minus these.
+export const GITHUB_USER = 'ginoclement';
+export const EXCLUDED_REPOS = new Set(['ginoclement.github.io']);
+
 // Where the photos are served from. Defaults to the Worker's /images route
 // when an API is configured, else /images on this site.
 const IMAGE_BASE_URL = (

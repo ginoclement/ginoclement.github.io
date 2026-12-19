@@ -18,7 +18,7 @@ const SUGGESTED = [
 
 const EMPTY = {title: '', url: 'https://', description: '', tag: ''};
 
-/** Editor for the curated project links shown in the site's Projects panel. */
+/** Editor for the curated project links shown at the top of /projects. */
 export default function LinksEditor({token, run}) {
   const [links, setLinks] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -69,14 +69,14 @@ export default function LinksEditor({token, run}) {
       setLinks(saved);
       setDirty(false);
       setSeeded(false);
-      return `Published ${saved.length} link(s) to the site's Projects panel.`;
+      return `Published ${saved.length} link(s) to /projects.`;
     });
 
   return (
     <div className="links-panel">
       <div className="match-head">
         <span>
-          <strong>Project links</strong> — shown in the site's Projects panel
+          <strong>Project links</strong> — shown at the top of /projects
           {seeded && ' (suggestions prefilled; Save to publish)'}
         </span>
         <span className="links-actions">

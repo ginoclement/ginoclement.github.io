@@ -5,3 +5,5 @@ dist/
 .env.local
 __pycache__/
 .DS_Store
+# Generated from posts/ by plugins/blog.js
+/blog/

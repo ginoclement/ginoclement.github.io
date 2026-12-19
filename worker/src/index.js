@@ -9,6 +9,8 @@
  * Public endpoints:
  *   GET  /api/gallery          -> {data: [{name, color}]} of published photos
  *   GET  /images/<name>        -> the image bytes
+ *   GET  /api/links            -> {links} curated for the Projects page
+ *   GET  /api/paths            -> {paths} short URLs resolved by the site's 404.html
  *
  * Admin endpoints (require a Google OIDC ID token in `Authorization: Bearer`,
  * verified against Google's JWKS and the ALLOWED_EMAILS allowlist):
@@ -17,10 +19,16 @@
  *   PATCH  /api/photos/<name>  -> update {published, color, palette}
  *   DELETE /api/photos/<name>  -> remove image and manifest entry
  *   POST   /api/sync           -> register bucket objects missing from manifest
+ *   PUT    /api/links          -> replace {links}
+ *   PUT    /api/paths          -> replace {paths}
  */
 
 const MANIFEST_KEY = '_manifest.json';
 const LINKS_KEY = '_links.json';
+const PATHS_KEY = '_paths.json';
+// Site paths that configured paths may not claim.
+const RESERVED_PATHS = new Set(['projects', 'blog', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
+const PATH_TYPES = new Set(['redirect', 'placeholder']);
 const THUMB_PREFIX = '_thumbs/';
 const LEGACY_THUMB_PREFIX = '_thumb_';
 const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -211,6 +219,20 @@ async function handle(request, env) {
     });
   }
 
+  if (method === 'GET' && url.pathname === '/api/paths') {
+    const obj = await env.PHOTOS.get(PATHS_KEY);
+    const body = obj ? await obj.text() : '{"paths":[]}';
+    return new Response(body, {
+      status: 200,
+      headers: {
+        'content-type': 'application/json',
+        ...cors,
+        'access-control-allow-origin': '*',
+        'cache-control': 'public, max-age=60'
+      }
+    });
+  }
+
   if (method === 'GET' && url.pathname.startsWith('/images/')) {
     const name = photoName(url.pathname, '/images/');
     if (!name) return json({error: 'bad name'}, 400, cors);
@@ -258,6 +280,53 @@ async function handle(request, env) {
       httpMetadata: {contentType: 'application/json'}
     });
     return json({links}, 200, cors);
+  }
+
+  if (method === 'PUT' && url.pathname === '/api/paths') {
+    let data;
+    try {
+      data = await request.json();
+    } catch {
+      return json({error: 'bad json'}, 400, cors);
+    }
+    if (!Array.isArray(data.paths) || data.paths.length > 100) {
+      return json({error: 'paths must be an array of at most 100'}, 400, cors);
+    }
+    const seen = new Set();
+    const paths = [];
+    for (const p of data.paths) {
+      const path = String(p.path ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/^\/+|\/+$/g, '');
+      const type = PATH_TYPES.has(p.type) ? p.type : 'redirect';
+      const target = String(p.target ?? '').trim().slice(0, 300);
+      if (!/^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/.test(path) || path.length > 80) {
+        return json({error: `invalid path "${p.path}"`}, 400, cors);
+      }
+      if (RESERVED_PATHS.has(path.split('/')[0])) {
+        return json({error: `/${path} is reserved by the site`}, 400, cors);
+      }
+      if (seen.has(path)) return json({error: `duplicate path /${path}`}, 400, cors);
+      if (target && !/^https?:\/\//.test(target)) {
+        return json({error: `target for /${path} must be an http(s) URL`}, 400, cors);
+      }
+      if (type === 'redirect' && !target) {
+        return json({error: `redirect /${path} needs a target URL`}, 400, cors);
+      }
+      seen.add(path);
+      paths.push({
+        path,
+        type,
+        target,
+        title: String(p.title ?? '').slice(0, 80),
+        description: String(p.description ?? '').slice(0, 300)
+      });
+    }
+    await env.PHOTOS.put(PATHS_KEY, JSON.stringify({paths}), {
+      httpMetadata: {contentType: 'application/json'}
+    });
+    return json({paths}, 200, cors);
   }
 
   if (method === 'GET' && url.pathname === '/api/photos') {
