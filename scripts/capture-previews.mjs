@@ -12,14 +12,16 @@ const SHOTS = {
   cryptoviz: 'https://cryptoviz-ten.vercel.app/',
   'log-broker': 'https://log.broker',
   draft: 'https://draft.ginoclement.com',
-  'rat-city': 'https://ratcityhomebrewers.org'
+  'rat-city': {url: 'https://ratcityhomebrewers.org', colorScheme: 'dark'}
 };
 
 const only = process.argv.slice(2);
 const browser = await chromium.launch();
-const page = await browser.newPage({viewport: {width: 1280, height: 800}, deviceScaleFactor: 1});
-for (const [slug, url] of Object.entries(SHOTS)) {
+for (const [slug, shot] of Object.entries(SHOTS)) {
   if (only.length && !only.includes(slug)) continue;
+  // An entry is a URL, or {url, colorScheme} for sites with a dark theme.
+  const {url, colorScheme = 'light'} = typeof shot === 'string' ? {url: shot} : shot;
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}, deviceScaleFactor: 1, colorScheme});
   try {
     await page.goto(url, {waitUntil: 'networkidle', timeout: 45000});
   } catch {
@@ -27,6 +29,7 @@ for (const [slug, url] of Object.entries(SHOTS)) {
   }
   await page.waitForTimeout(3000);
   await page.screenshot({path: `public/previews/${slug}.jpg`, type: 'jpeg', quality: 72});
-  console.log('captured', slug);
+  await page.close();
+  console.log('captured', slug, colorScheme);
 }
 await browser.close();
