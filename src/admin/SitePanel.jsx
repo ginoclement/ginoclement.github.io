@@ -9,7 +9,6 @@ const PAGES = [
   {path: '/photography/', label: 'Photography', note: 'photos, arranged by color'},
   {path: '/projects/', label: 'Projects', note: 'apps and repos (the Projects view)'},
   {path: '/blog/', label: 'Blog', note: 'Markdown posts from posts/ in the repo'},
-  {path: '/homelab/', label: 'Self-hosted platform', note: 'featured project write-up'},
   {path: '/terrain/', label: 'Terrain', note: 'placeholder until its repo publishes to Pages'},
   {path: '/familytree/', label: 'Family Tree', note: 'placeholder until its repo publishes to Pages'},
   {path: '/admin.html', label: 'Admin', note: 'this page'}

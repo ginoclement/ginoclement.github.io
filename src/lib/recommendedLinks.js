@@ -13,9 +13,11 @@ export const RECOMMENDED = [
     tag: 'identity'
   },
   {
-    match: 'ginoclement.com/homelab',
+    // The write-up lives in the blog (the old /homelab/ page was retired); the
+    // Projects page hides this tile until that post is published.
+    match: /ginoclement\.com\/(homelab|blog\/passkey-only-sso-homelab)/,
     title: 'Self-hosted platform',
-    url: 'https://ginoclement.com/homelab/',
+    url: 'https://ginoclement.com/blog/passkey-only-sso-homelab/',
     description: 'Passkey-only SSO for browser access (Pocket ID, Traefik forward auth); GitOps deploys from Gitea through Komodo.',
     tag: 'infrastructure'
   },

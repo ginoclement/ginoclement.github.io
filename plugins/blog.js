@@ -24,8 +24,9 @@
  *
  * ```mermaid fenced blocks render as diagrams in the browser.
  *
- * The app gets `__BLOG_POST_COUNT__` (published posts only) so the Blog link
- * can stay hidden until there is something to read.
+ * The app gets `__BLOG_POST_COUNT__` and `__BLOG_PUBLISHED__` (slugs of
+ * published posts) so the Blog link, and anything linking to a post, can stay
+ * hidden until there is something to read.
  */
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
@@ -221,11 +222,13 @@ export default function blog({postsDir = 'posts', outDir = 'blog'} = {}) {
   let root;
   let includeDrafts;
   let publishedCount = 0;
+  let publishedSlugs = [];
 
   const generate = () => {
     const out = resolve(root, outDir);
     const posts = loadPosts(resolve(root, postsDir), includeDrafts);
-    publishedCount = posts.filter((p) => !p.draft).length;
+    publishedSlugs = posts.filter((p) => !p.draft).map((p) => p.slug);
+    publishedCount = publishedSlugs.length;
     rmSync(out, {recursive: true, force: true});
     mkdirSync(out, {recursive: true});
     for (const post of posts) {
@@ -259,7 +262,10 @@ export default function blog({postsDir = 'posts', outDir = 'blog'} = {}) {
       const input = generate();
       return {
         build: {rollupOptions: {input}},
-        define: {__BLOG_POST_COUNT__: JSON.stringify(publishedCount)}
+        define: {
+          __BLOG_POST_COUNT__: JSON.stringify(publishedCount),
+          __BLOG_PUBLISHED__: JSON.stringify(publishedSlugs)
+        }
       };
     },
     configureServer(server) {

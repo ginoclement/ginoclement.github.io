@@ -6,7 +6,7 @@ const EMPTY = {path: '', type: 'redirect', target: 'https://', title: '', descri
 
 // Mirrors the Worker's validation so problems show before saving.
 const PATH_RE = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
-const RESERVED = new Set(['projects', 'blog', 'photography', 'homelab', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
+const RESERVED = new Set(['projects', 'blog', 'photography', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
 
 function cleanPath(input) {
   return input.trim().toLowerCase().replace(/^\/+|\/+$/g, '');

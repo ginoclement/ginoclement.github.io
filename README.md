@@ -26,7 +26,7 @@ GitHub Pages (this repo)           Cloudflare
 
 - **Pages**: `/` (About, featured projects, photo teaser), `/photography/`
   (the color-space gallery, with a plain grid when WebGL is unavailable),
-  `/projects/`, `/homelab/` and `/blog/`. Profile copy lives in
+  `/projects/` and `/blog/`. Profile copy lives in
   `src/profile.js`; project screenshots in `public/previews/` come from
   `scripts/capture-previews.mjs`, and the share image from
   `scripts/render-share-image.mjs`.

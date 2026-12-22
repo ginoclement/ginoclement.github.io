@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {API_BASE_URL, imageUrl} from './config.js';
 import {track} from './lib/analytics.js';
+import {linkIsLive} from './lib/posts.js';
 import {hueSortKey} from './lib/color.js';
 import {ABOUT, FEATURED, GITHUB_URL, LINKEDIN_URL, NAME, RESUME_URL, TAGLINE} from './profile.js';
 import {photoAlt, photoTitle} from './lib/photoTitle.js';
@@ -16,21 +17,23 @@ function photoStrip(images) {
 }
 
 function FeaturedCard({project}) {
+  const live = linkIsLive(project.url);
+  const media = project.image ? (
+    <img src={project.image} alt={`${project.title} screenshot`} loading="lazy" />
+  ) : (
+    <div className="feature-placeholder" aria-hidden="true">
+      <span>passkey → SSO → apps</span>
+    </div>
+  );
   return (
     <article className="feature-card">
-      <a className="feature-media" href={project.url}>
-        {project.image ? (
-          <img src={project.image} alt={`${project.title} screenshot`} loading="lazy" />
-        ) : (
-          <div className="feature-placeholder" aria-hidden="true">
-            <span>passkey → SSO → apps</span>
-          </div>
-        )}
-      </a>
+      {live ? (
+        <a className="feature-media" href={project.url}>{media}</a>
+      ) : (
+        <div className="feature-media">{media}</div>
+      )}
       <div className="feature-body">
-        <h3>
-          <a href={project.url}>{project.title}</a>
-        </h3>
+        <h3>{live ? <a href={project.url}>{project.title}</a> : project.title}</h3>
         <p>{project.blurb}</p>
         {project.source && (
           <a className="feature-source" href={project.source} target="_blank" rel="noreferrer">

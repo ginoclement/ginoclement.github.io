@@ -12,7 +12,6 @@ export default defineConfig({
         main: resolve(import.meta.dirname, 'index.html'),
         photography: resolve(import.meta.dirname, 'photography/index.html'),
         projects: resolve(import.meta.dirname, 'projects/index.html'),
-        homelab: resolve(import.meta.dirname, 'homelab/index.html'),
         familytree: resolve(import.meta.dirname, 'familytree/index.html'),
         admin: resolve(import.meta.dirname, 'admin.html'),
         notFound: resolve(import.meta.dirname, '404.html')

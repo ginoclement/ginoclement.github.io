@@ -38,8 +38,9 @@ export const FEATURED = [
   },
   {
     title: 'Self-hosted platform',
-    url: '/homelab/',
-    image: '/previews/homelab.jpg',
+    // Links to the write-up once it's published; until then the card has no link.
+    url: '/blog/passkey-only-sso-homelab/',
+    image: null,
     blurb:
       'Dozens of containers deployed from Gitea through Komodo, with passkey-only SSO for ' +
       'browser access via Pocket ID and Traefik forward auth.'

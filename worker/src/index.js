@@ -42,7 +42,7 @@ const PATHS_KEY = '_paths.json';
 const MESSAGE_PREFIX = '_messages/';
 const MESSAGES_PER_HOUR = 3;
 // Site paths that configured paths may not claim.
-const RESERVED_PATHS = new Set(['projects', 'blog', 'photography', 'homelab', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
+const RESERVED_PATHS = new Set(['projects', 'blog', 'photography', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
 const PATH_TYPES = new Set(['redirect', 'placeholder']);
 const THUMB_PREFIX = '_thumbs/';
 const LEGACY_THUMB_PREFIX = '_thumb_';

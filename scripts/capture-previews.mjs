@@ -7,7 +7,6 @@ import {chromium} from 'playwright';
 const SHOTS = {
   diagrams: 'https://ginoclement.com/diagrams/',
   terrain: 'https://ginoclement.com/terrain/',
-  homelab: process.env.HOMELAB_URL ?? 'https://ginoclement.com/homelab/',
   'seattle-graphs': 'https://seattle-graphs.vercel.app',
   cryptoviz: 'https://cryptoviz-ten.vercel.app/',
   'log-broker': 'https://log.broker',

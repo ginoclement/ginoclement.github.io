@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {API_BASE_URL, faceUrl} from '../config.js';
 import ProjectHedron from './ProjectHedron.jsx';
 import {applyRecommended} from '../lib/recommendedLinks.js';
+import {linkIsLive} from '../lib/posts.js';
 
 const GITHUB_USER = 'ginoclement';
 const EXCLUDED = new Set(['ginoclement.github.io']);
@@ -45,7 +46,6 @@ function accentHue(title) {
 const PREVIEWS = {
   'ginoclement.com/diagrams': 'diagrams',
   'ginoclement.com/terrain': 'terrain',
-  'ginoclement.com/homelab': 'homelab',
   'seattle-graphs.vercel.app': 'seattle-graphs',
   'cryptoviz-ten.vercel.app': 'cryptoviz',
   'log.broker': 'log-broker',
@@ -207,9 +207,11 @@ export default function ProjectsPortfolio() {
         .then((json) => {
           const saved = json.links ?? [];
           // Until the recommended set has been saved from the admin (it adds the
-          // homelab tile), show it anyway; after that the saved order wins.
-          const curated = saved.some((l) => l.url.includes('ginoclement.com/homelab'));
-          setLinks(curated ? saved : applyRecommended(saved).filter((l) => !l.hidden));
+          // self-hosted platform tile), show it anyway; after that the saved
+          // order wins. Links to unpublished blog posts wait until they're live.
+          const curated = saved.some((l) => /ginoclement\.com\/(homelab|blog\/passkey-only-sso-homelab)/.test(l.url));
+          const shown = curated ? saved : applyRecommended(saved).filter((l) => !l.hidden);
+          setLinks(shown.filter((l) => linkIsLive(l.url) && !/ginoclement\.com\/homelab\/?$/.test(l.url)));
         })
         .catch(() => setLinks([]));
     } else {
