@@ -1105,3 +1105,14 @@ button.danger:hover {
   font-size: 14px;
   line-height: 1.5;
 }
+
+.signin-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  color-scheme: light;
+}
+
+.signin-button iframe {
+  color-scheme: light;
+}

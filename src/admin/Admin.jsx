@@ -32,6 +32,18 @@ function tokenIsFresh(token) {
 }
 
 // The active tab lives in the URL hash so it survives reloads and can be linked.
+// What to tell Gino when the Worker rejects a sign-in.
+const AUTH_MESSAGES = {
+  expired: 'Your session expired — please sign in again.',
+  'account-not-allowed': "That Google account isn't allowed to manage this site (ALLOWED_EMAILS on the Worker).",
+  'wrong-client-id': "The Worker's GOOGLE_CLIENT_ID doesn't match this page's sign-in client.",
+  'unknown-signing-key': "Google's signing keys couldn't be verified right now — try again in a minute."
+};
+
+function authMessage(reason) {
+  return AUTH_MESSAGES[reason] ?? `Sign-in was rejected (${reason}). Please sign in again.`;
+}
+
 function tabFromHash() {
   const key = window.location.hash.slice(1);
   return TABS.some((t) => t.key === key) ? key : 'photos';
@@ -77,7 +89,7 @@ export default function Admin() {
         setStatus(null);
         if (err instanceof api.AuthError) {
           signOut();
-          setError('Session expired — please sign in again.');
+          setError(authMessage(err.reason));
         } else {
           setError(String(err.message ?? err));
         }
@@ -148,7 +160,9 @@ export default function Admin() {
       <div className="admin gate">
         <h1>Site Admin</h1>
         <p>Sign in with the Google account that owns this site.</p>
-        <div ref={signInRef} />
+        {/* Light color-scheme so the browser doesn't paint an opaque white box
+            behind Google's (light) button iframe on this dark page. */}
+        <div ref={signInRef} className="signin-button" />
         {error && <p className="error">{error}</p>}
       </div>
     );

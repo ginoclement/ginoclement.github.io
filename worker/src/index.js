@@ -54,8 +54,11 @@ const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|avif|gif)$/i;
 
 let jwksCache = {keys: null, fetchedAt: 0};
 
-async function getJwks() {
-  if (!jwksCache.keys || Date.now() - jwksCache.fetchedAt > 60 * 60 * 1000) {
+async function getJwks({force = false} = {}) {
+  const age = Date.now() - jwksCache.fetchedAt;
+  // Forced refreshes (an unknown key id: Google rotated its keys) are allowed
+  // at most once a minute so bad tokens can't hammer Google.
+  if (!jwksCache.keys || age > 60 * 60 * 1000 || (force && age > 60 * 1000)) {
     const res = await fetch(JWKS_URL);
     if (!res.ok) throw new Error('failed to fetch Google JWKS');
     jwksCache = {keys: (await res.json()).keys, fetchedAt: Date.now()};
@@ -73,16 +76,21 @@ function decodeJwtPart(part) {
   return JSON.parse(new TextDecoder().decode(b64urlToBytes(part)));
 }
 
-/** Verifies a Google ID token; returns its payload or null. */
+/**
+ * Verifies a Google ID token. Returns {payload} on success, or {reason}: a
+ * short code the admin shows, so a rejected sign-in never fails silently.
+ */
 async function verifyIdToken(token, env) {
   try {
     const [headerPart, payloadPart, signaturePart] = token.split('.');
-    if (!signaturePart) return null;
+    if (!signaturePart) return {reason: 'malformed'};
     const header = decodeJwtPart(headerPart);
     const payload = decodeJwtPart(payloadPart);
+    if (header.alg !== 'RS256') return {reason: 'bad-algorithm'};
 
-    const jwk = (await getJwks()).find((k) => k.kid === header.kid);
-    if (!jwk || header.alg !== 'RS256') return null;
+    let jwk = (await getJwks()).find((k) => k.kid === header.kid);
+    if (!jwk) jwk = (await getJwks({force: true})).find((k) => k.kid === header.kid);
+    if (!jwk) return {reason: 'unknown-signing-key'};
     const key = await crypto.subtle.importKey(
       'jwk', jwk, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']
     );
@@ -92,25 +100,26 @@ async function verifyIdToken(token, env) {
       b64urlToBytes(signaturePart),
       new TextEncoder().encode(`${headerPart}.${payloadPart}`)
     );
-    if (!valid) return null;
+    if (!valid) return {reason: 'bad-signature'};
 
     const allowedEmails = (env.ALLOWED_EMAILS ?? '')
       .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-    if (!ISSUERS.includes(payload.iss)) return null;
-    if (payload.aud !== env.GOOGLE_CLIENT_ID) return null;
-    if (payload.exp * 1000 < Date.now()) return null;
-    if (!payload.email_verified) return null;
-    if (!allowedEmails.includes((payload.email ?? '').toLowerCase())) return null;
-    return payload;
+    if (!ISSUERS.includes(payload.iss)) return {reason: 'wrong-issuer'};
+    if (payload.aud !== env.GOOGLE_CLIENT_ID) return {reason: 'wrong-client-id'};
+    // A little leeway for clock skew between Google and the Worker.
+    if (payload.exp * 1000 < Date.now() - 60 * 1000) return {reason: 'expired'};
+    if (!payload.email_verified) return {reason: 'email-not-verified'};
+    if (!allowedEmails.includes((payload.email ?? '').toLowerCase())) return {reason: 'account-not-allowed'};
+    return {payload};
   } catch {
-    return null;
+    return {reason: 'verification-failed'};
   }
 }
 
 async function requireAuth(request, env) {
   const auth = request.headers.get('authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
-  return token ? verifyIdToken(token, env) : null;
+  return token ? verifyIdToken(token, env) : {reason: 'missing-token'};
 }
 
 // ----------------------------------------------------------------- manifest
@@ -437,8 +446,9 @@ async function handle(request, env) {
 
   // --- admin ---
 
-  const user = await requireAuth(request, env);
-  if (!user) return json({error: 'unauthorized'}, 401, cors);
+  const auth = await requireAuth(request, env);
+  if (!auth.payload) return json({error: 'unauthorized', reason: auth.reason}, 401, cors);
+  const user = auth.payload;
 
   if (method === 'GET' && url.pathname === '/api/messages') {
     return json({messages: await listMessages(env)}, 200, cors);

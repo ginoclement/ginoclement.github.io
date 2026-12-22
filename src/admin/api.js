@@ -1,6 +1,11 @@
 import {API_BASE_URL, encodePhotoPath} from '../config.js';
 
-class AuthError extends Error {}
+class AuthError extends Error {
+  constructor(reason) {
+    super(`sign-in rejected: ${reason}`);
+    this.reason = reason;
+  }
+}
 
 async function request(token, method, path, {body, headers} = {}) {
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -8,7 +13,10 @@ async function request(token, method, path, {body, headers} = {}) {
     headers: {authorization: `Bearer ${token}`, ...headers},
     body
   });
-  if (res.status === 401) throw new AuthError('session expired');
+  if (res.status === 401) {
+    const detail = await res.json().catch(() => ({}));
+    throw new AuthError(detail.reason ?? 'unknown');
+  }
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}));
     throw new Error(detail.error ?? `${method} ${path} failed (${res.status})`);
