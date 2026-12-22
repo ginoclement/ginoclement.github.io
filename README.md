@@ -54,7 +54,10 @@ GitHub Pages (this repo)           Cloudflare
 ## Blog
 
 Posts are Markdown files in `posts/`, named `YYYY-MM-DD-slug.md`, with
-optional front matter (`title`, `description`, `tags`, `draft`).
+optional front matter (`title`, `description`, `tags`, `series`,
+`seriesDescription`, `draft`). Tags get pages at `/blog/tags/<tag>/`. Posts
+sharing a `series` form a story read oldest-first: each part shows "Part N of
+M" with previous/next links, and the series gets `/blog/series/<slug>/`.
 `plugins/blog.js` renders them at build time into real pages at
 `/blog/<slug>/` plus an index at `/blog/` (generated into the gitignored
 `blog/` folder). ` ```mermaid ` code blocks render as diagrams. Drafts show

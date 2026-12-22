@@ -24,7 +24,7 @@ function today() {
 /** Splits a stored post into editable fields. */
 function toForm(post) {
   const {meta, body} = parseFrontMatter(post.content);
-  const {title = '', description = '', tags = [], draft = false, date, ...extra} = meta;
+  const {title = '', description = '', tags = [], draft = false, date, series = '', seriesDescription = '', ...extra} = meta;
   const fileDate = /posts\/(\d{4}-\d{2}-\d{2})-/.exec(post.path)?.[1];
   return {
     path: post.path,
@@ -33,6 +33,8 @@ function toForm(post) {
     description,
     date: String(date ?? fileDate ?? today()),
     tags: Array.isArray(tags) ? tags.join(', ') : String(tags),
+    series: String(series),
+    seriesDescription: String(seriesDescription),
     draft: draft === true,
     body: body.replace(/^\s*\n/, ''),
     extra
@@ -40,7 +42,19 @@ function toForm(post) {
 }
 
 function newForm() {
-  return {path: null, sha: null, title: '', description: '', date: today(), tags: '', draft: true, body: TEMPLATE_BODY, extra: {}};
+  return {
+    path: null,
+    sha: null,
+    title: '',
+    description: '',
+    date: today(),
+    tags: '',
+    series: '',
+    seriesDescription: '',
+    draft: true,
+    body: TEMPLATE_BODY,
+    extra: {}
+  };
 }
 
 function pathFor(form) {
@@ -57,6 +71,8 @@ function toContent(form) {
       // The file name carries the date; only store it when they differ.
       date: form.date !== fileDate ? form.date : undefined,
       tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
+      series: form.series.trim(),
+      seriesDescription: form.series.trim() ? form.seriesDescription.trim() : '',
       draft: form.draft
     },
     form.body
@@ -118,7 +134,7 @@ export default function BlogPanel({token, run}) {
     api
       .listPosts(token)
       .then(({posts: list}) => {
-        setPosts(list);
+        setPosts(list ?? []);
         setLoadError(null);
       })
       .catch((err) => {
@@ -143,12 +159,19 @@ export default function BlogPanel({token, run}) {
     if (!form) return;
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      const post = postFromSource(form.path ?? pathFor(form), toContent(form));
-      const html = await renderDiagrams(articleHtml(post));
+      const path = form.path ?? pathFor(form);
+      const post = postFromSource(path, toContent(form));
+      // Other parts of the same series, with this post's unsaved edits in place.
+      const seriesParts = post.seriesSlug
+        ? [...summaries.filter((p) => p.seriesSlug === post.seriesSlug && p.path !== path), post]
+        : [];
+      const html = await renderDiagrams(articleHtml(post, {seriesParts}));
       setPreview(previewDocument(html));
     }, 250);
     return () => clearTimeout(timer.current);
-  }, [form]);
+  }, [form, summaries]);
+
+  const seriesNames = [...new Set(summaries.map((p) => p.series).filter(Boolean))];
 
   const confirmDiscard = () => !dirty || window.confirm('Discard unsaved changes to this post?');
 
@@ -248,7 +271,8 @@ export default function BlogPanel({token, run}) {
               >
                 <span className="post-item-title">{p.title}</span>
                 <span className="post-item-meta">
-                  {p.date} · <span className={p.draft ? 'state-draft' : 'state-live'}>{p.draft ? 'draft' : 'published'}</span>
+                  {p.date}
+                  {p.series && <> · {p.series}</>} · <span className={p.draft ? 'state-draft' : 'state-live'}>{p.draft ? 'draft' : 'published'}</span>
                 </span>
               </button>
             </li>
@@ -293,6 +317,29 @@ export default function BlogPanel({token, run}) {
                     />
                   </label>
                 </div>
+                <div className="editor-row">
+                  <label className="grow">
+                    series
+                    <input
+                      list="series-names"
+                      placeholder="optional, e.g. Merlot 2026"
+                      value={form.series}
+                      onChange={(e) => edit('series', e.target.value)}
+                    />
+                  </label>
+                  <datalist id="series-names">
+                    {seriesNames.map((n) => (
+                      <option key={n} value={n} />
+                    ))}
+                  </datalist>
+                </div>
+                {form.series.trim() && (
+                  <input
+                    placeholder="Series intro for its page (optional; set it on any part)"
+                    value={form.seriesDescription}
+                    onChange={(e) => edit('seriesDescription', e.target.value)}
+                  />
+                )}
                 <p className="drop-hint">
                   {form.path ? form.path : `New file: ${pathFor(form)}`}
                   {form.path && !form.draft && (

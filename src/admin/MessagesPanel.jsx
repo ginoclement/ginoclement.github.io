@@ -10,7 +10,7 @@ export default function MessagesPanel({token, run}) {
     api
       .listMessages(token)
       .then(({messages: list}) => {
-        setMessages(list);
+        setMessages(list ?? []);
         setError(null);
       })
       .catch((err) => {

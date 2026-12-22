@@ -65,7 +65,7 @@ export function parseFrontMatter(source) {
 
 /** Inverse of parseFrontMatter: known keys first, then any extras. */
 export function serializePost(meta, body) {
-  const order = ['title', 'description', 'date', 'tags', 'draft'];
+  const order = ['title', 'description', 'date', 'tags', 'series', 'seriesDescription', 'draft'];
   const keys = [...order.filter((k) => k in meta), ...Object.keys(meta).filter((k) => !order.includes(k))];
   const lines = [];
   for (const key of keys) {
@@ -94,6 +94,10 @@ export function postFromSource(file, source) {
     description: meta.description ?? '',
     date: String(meta.date ?? fileDate ?? ''),
     tags: Array.isArray(meta.tags) ? meta.tags : [],
+    // A series is a story told over several posts, ordered by date.
+    series: meta.series ? String(meta.series) : '',
+    seriesSlug: meta.series ? slugify(String(meta.series)) : '',
+    seriesDescription: meta.seriesDescription ? String(meta.seriesDescription) : '',
     draft: meta.draft === true,
     minutes: Math.max(1, Math.round(words / 230)),
     html: marked.parse(body)
@@ -116,17 +120,66 @@ export function postMeta(post) {
     .join(' · ');
 }
 
-/** The <article> for a post page (also used by the admin preview). */
-export function articleHtml(post) {
-  const tags = post.tags.length
-    ? `<div class="tags">${post.tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>`
+export function tagHref(tag) {
+  return `/blog/tags/${slugify(tag)}/`;
+}
+
+export function seriesHref(post) {
+  return `/blog/series/${post.seriesSlug}/`;
+}
+
+export function tagsHtml(tags) {
+  return tags.length
+    ? `<div class="tags">${tags.map((t) => `<a href="${tagHref(t)}">${escapeHtml(t)}</a>`).join('')}</div>`
     : '';
+}
+
+/** Oldest first: the order a series is meant to be read in. */
+export function seriesOrder(parts) {
+  return [...parts].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}
+
+/**
+ * "Part N of M" box for a post in a series: every part in reading order,
+ * plus previous/next links. `parts` holds the series' posts (any order).
+ */
+export function seriesNavHtml(post, parts, {compact = false} = {}) {
+  if (!post.series) return '';
+  const ordered = seriesOrder(parts);
+  const i = ordered.findIndex((p) => p.slug === post.slug);
+  if (i === -1) return '';
+  const prev = ordered[i - 1];
+  const next = ordered[i + 1];
+  const items = ordered
+    .map((p, j) =>
+      j === i
+        ? `<li aria-current="page"><strong>${escapeHtml(p.title)}</strong></li>`
+        : `<li><a href="/blog/${p.slug}/">${escapeHtml(p.title)}</a></li>`
+    )
+    .join('');
+  // The compact form (end of the post) keeps only the label and prev/next.
+  return `<nav class="series-box${compact ? ' series-box-end' : ''}" aria-label="Series">
+          <p class="series-label">Part ${i + 1} of ${ordered.length} in <a href="${seriesHref(post)}">${escapeHtml(post.series)}</a></p>
+          ${compact ? '' : `<ol>${items}</ol>`}
+          <div class="series-pn">
+            ${prev ? `<a href="/blog/${prev.slug}/">← ${escapeHtml(prev.title)}</a>` : '<span></span>'}
+            ${next ? `<a href="/blog/${next.slug}/">${escapeHtml(next.title)} →</a>` : ''}
+          </div>
+        </nav>`;
+}
+
+/** The <article> for a post page (also used by the admin preview). */
+export function articleHtml(post, {seriesParts = []} = {}) {
+  const seriesNav = seriesNavHtml(post, seriesParts);
+  const seriesEnd = seriesNavHtml(post, seriesParts, {compact: true});
   return `      <article class="post">
         <header>
           <h1>${escapeHtml(post.title)}</h1>
           <div class="post-meta">${postMeta(post)}</div>
-          ${tags}
+          ${tagsHtml(post.tags)}
         </header>
+        ${seriesNav}
 ${post.html}
+        ${seriesEnd}
       </article>`;
 }
