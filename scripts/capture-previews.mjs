@@ -11,7 +11,8 @@ const SHOTS = {
   'seattle-graphs': 'https://seattle-graphs.vercel.app',
   cryptoviz: 'https://cryptoviz-ten.vercel.app/',
   'log-broker': 'https://log.broker',
-  draft: 'https://draft.ginoclement.com'
+  draft: 'https://draft.ginoclement.com',
+  'rat-city': 'https://ratcityhomebrewers.org'
 };
 
 const only = process.argv.slice(2);

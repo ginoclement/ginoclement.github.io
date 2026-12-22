@@ -40,9 +40,13 @@ export const RECOMMENDED = [
     description: 'An infinite multiplayer word game.',
     tag: 'game'
   },
-  // The Rat City club site goes here: it has no link yet, so add it in the
-  // editor and it will slot into this position.
-  {match: /rat ?city/i},
+  {
+    match: 'ratcityhomebrewers.org',
+    title: 'Rat City Homebrew Club',
+    url: 'https://ratcityhomebrewers.org',
+    description: 'Website for the Rat City Homebrew Club, a homebrewing club in Seattle.',
+    tag: 'homebrewing'
+  },
   {
     match: 'nutgames.ginoclement.com',
     title: 'Nut Games',

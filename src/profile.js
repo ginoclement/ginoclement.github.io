@@ -12,7 +12,7 @@ export const ABOUT = [
     'millions of customers to workforce access and governance, on Okta, Auth0, SailPoint and ' +
     "more. I lead teams but stay hands-on, and I'm a CISSP.",
   'After hours, the same instincts go into everything else. I run a self-hosted platform at ' +
-    'home behind passkey-only sign-in, keep a growing library of security and identity flow ' +
+    'home with passkey sign-in everywhere it\u2019s supported, keep a growing library of security and identity flow ' +
     'diagrams, and build small web apps that solve real problems for a few people: a free tap ' +
     'list for homebrew clubs, a multiplayer word game, and a tool for planning D&D sessions and ' +
     'tracking miniatures. I 3D print a lot, which is how I ended up building a map maker that ' +

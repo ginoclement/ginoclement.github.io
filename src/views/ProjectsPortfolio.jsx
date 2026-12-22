@@ -49,7 +49,8 @@ const PREVIEWS = {
   'seattle-graphs.vercel.app': 'seattle-graphs',
   'cryptoviz-ten.vercel.app': 'cryptoviz',
   'log.broker': 'log-broker',
-  'draft.ginoclement.com': 'draft'
+  'draft.ginoclement.com': 'draft',
+  'ratcityhomebrewers.org': 'rat-city'
 };
 
 function previewFor(link) {
