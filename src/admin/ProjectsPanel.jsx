@@ -4,7 +4,7 @@ import LinksEditor from './LinksEditor.jsx';
 
 // Top-level paths this site serves itself; a GitHub Pages repo with one of
 // these names would shadow it.
-const RESERVED_PATHS = new Set(['projects', 'blog', 'admin', 'assets']);
+const RESERVED_PATHS = new Set(['projects', 'blog', 'photography', 'homelab', 'admin', 'assets']);
 
 /** Everything that feeds the site's /projects page. */
 export default function ProjectsPanel({token, run}) {

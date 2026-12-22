@@ -4,6 +4,12 @@ import ProjectHedron from './ProjectHedron.jsx';
 
 const GITHUB_USER = 'ginoclement';
 const EXCLUDED = new Set(['ginoclement.github.io']);
+// Repos listed first, in this order; the rest follow by stars, then recency.
+const REPO_ORDER = ['diagrams', 'terrain', 'beer-viz', 'drummer', 'USMTMigration'];
+const repoRank = (name) => {
+  const i = REPO_ORDER.indexOf(name);
+  return i === -1 ? REPO_ORDER.length : i;
+};
 
 const LANGUAGE_COLORS = {
   JavaScript: '#f1e05a',
@@ -32,11 +38,29 @@ function accentHue(title) {
   return hash;
 }
 
-// Live iframes are desktop-only: on touch devices they cost real data and
-// battery, and iOS Safari mis-sizes scaled iframes.
-const LIVE_PREVIEWS =
-  window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-  window.innerWidth > 700;
+// Bundled screenshots (public/previews/, from scripts/capture-previews.mjs)
+// for links without an uploaded face image. Static images rather than live
+// iframes: many sites refuse framing or render blank inside one.
+const PREVIEWS = {
+  'ginoclement.com/diagrams': 'diagrams',
+  'ginoclement.com/terrain': 'terrain',
+  'ginoclement.com/homelab': 'homelab',
+  'seattle-graphs.vercel.app': 'seattle-graphs',
+  'cryptoviz-ten.vercel.app': 'cryptoviz',
+  'log.broker': 'log-broker',
+  'draft.ginoclement.com': 'draft'
+};
+
+function previewFor(link) {
+  if (link.image) return faceUrl(link.image, link.imageV);
+  try {
+    const u = new URL(link.url);
+    const key = `${u.host}${u.pathname}`.replace(/\/+$/, '');
+    return PREVIEWS[key] ? `/previews/${PREVIEWS[key]}.jpg` : null;
+  } catch {
+    return null;
+  }
+}
 
 function domainOf(url) {
   try {
@@ -80,12 +104,13 @@ function useReveal() {
   return [ref, shown];
 }
 
-/** One bento tile: live site preview drifting ken-burns style, title on a
- * scrim, details sliding up on hover. */
+/** One bento tile: a screenshot drifting ken-burns style, title and
+ * one-line description on a scrim. */
 function Tile({link, index}) {
   const [ref, shown] = useReveal();
   const [cols, rows] = SPANS[index % SPANS.length];
   const hue = accentHue(link.title);
+  const preview = previewFor(link);
   return (
     <a
       ref={ref}
@@ -107,28 +132,10 @@ function Tile({link, index}) {
           background: `linear-gradient(135deg, hsl(${hue}, 60%, 86%), hsl(${(hue + 45) % 360}, 55%, 68%))`
         }}
       >
-        {link.image ? (
-          <img
-            className="po-shot"
-            src={faceUrl(link.image, link.imageV)}
-            alt=""
-            loading="lazy"
-          />
+        {preview ? (
+          <img className="po-shot" src={preview} alt="" loading="lazy" />
         ) : (
           <span className="po-monogram">{link.title.slice(0, 1).toUpperCase()}</span>
-        )}
-        {shown && LIVE_PREVIEWS && (
-          <iframe
-            src={link.url}
-            title={`${link.title} preview`}
-            loading="lazy"
-            tabIndex={-1}
-            sandbox="allow-scripts allow-same-origin"
-            referrerPolicy="no-referrer"
-            onLoad={(e) => {
-              e.target.style.opacity = '1';
-            }}
-          />
         )}
       </div>
       <div className="po-scrim" />
@@ -144,12 +151,16 @@ function Tile({link, index}) {
   );
 }
 
-/** Compact repo card for the marquee rows. */
+/** Compact repo card for the GitHub grid. */
 function RepoCard({repo}) {
   const color = LANGUAGE_COLORS[repo.language] ?? '#8a8a9a';
   return (
     <a className="po-repo" href={repo.html_url} target="_blank" rel="noreferrer">
       <div className="po-repo-shot">
+        {/* The monogram shows until GitHub's social card loads over it. */}
+        <span className="po-repo-mono" style={{background: color}}>
+          {repo.name.slice(0, 1).toUpperCase()}
+        </span>
         <img
           src={`https://opengraph.githubassets.com/1/${GITHUB_USER}/${repo.name}`}
           alt=""
@@ -158,12 +169,10 @@ function RepoCard({repo}) {
             e.target.style.opacity = '1';
           }}
         />
-        <span className="po-repo-mono" style={{background: color}}>
-          {repo.name.slice(0, 1).toUpperCase()}
-        </span>
       </div>
       <div className="po-repo-body">
         <strong>{repo.name}</strong>
+        {repo.description && <span className="po-repo-desc">{repo.description}</span>}
         <span className="po-repo-meta">
           {repo.language && (
             <em>
@@ -176,22 +185,6 @@ function RepoCard({repo}) {
         </span>
       </div>
     </a>
-  );
-}
-
-/** Endless marquee row; duplicated content loops seamlessly. */
-function Marquee({repos, reverse, duration}) {
-  return (
-    <div className="po-marquee">
-      <div
-        className={`po-marquee-track${reverse ? ' reverse' : ''}`}
-        style={{animationDuration: `${duration}s`}}
-      >
-        {[...repos, ...repos].map((repo, i) => (
-          <RepoCard key={`${repo.id}-${i}`} repo={repo} />
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -222,6 +215,7 @@ export default function ProjectsPortfolio() {
             .filter((r) => !r.fork && !EXCLUDED.has(r.name))
             .sort(
               (a, b) =>
+                repoRank(a.name) - repoRank(b.name) ||
                 b.stargazers_count - a.stargazers_count ||
                 new Date(b.pushed_at) - new Date(a.pushed_at)
             )
@@ -233,13 +227,11 @@ export default function ProjectsPortfolio() {
       });
   }, []);
 
-  const half = repos ? Math.ceil(repos.length / 2) : 0;
-
   return (
     <div className="view-pad po-wrap">
+      <h1 className="po-title">Projects</h1>
       <p className="view-caption">
-        Selected work — live previews, not screenshots. Hover a tile; click to
-        visit.
+        Identity and security work first, then the small web apps I build after hours.
       </p>
       {links?.length >= 2 && <ProjectHedron links={links} faceStyle={faceStyle} />}
       <div className="po-grid">
@@ -259,12 +251,11 @@ export default function ProjectsPortfolio() {
       )}
       {!failed && !repos && <p className="projects-note">Loading…</p>}
       {repos?.length > 0 && (
-        <>
-          <Marquee repos={repos.slice(0, half)} duration={55} />
-          {repos.length > 1 && (
-            <Marquee repos={repos.slice(half)} reverse duration={70} />
-          )}
-        </>
+        <div className="po-repo-grid">
+          {repos.map((repo) => (
+            <RepoCard key={repo.id} repo={repo} />
+          ))}
+        </div>
       )}
     </div>
   );

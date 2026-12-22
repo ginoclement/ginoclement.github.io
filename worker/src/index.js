@@ -29,7 +29,7 @@ const LINKS_KEY = '_links.json';
 const SETTINGS_KEY = '_settings.json';
 const PATHS_KEY = '_paths.json';
 // Site paths that configured paths may not claim.
-const RESERVED_PATHS = new Set(['projects', 'blog', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
+const RESERVED_PATHS = new Set(['projects', 'blog', 'photography', 'homelab', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
 const PATH_TYPES = new Set(['redirect', 'placeholder']);
 const THUMB_PREFIX = '_thumbs/';
 const LEGACY_THUMB_PREFIX = '_thumb_';

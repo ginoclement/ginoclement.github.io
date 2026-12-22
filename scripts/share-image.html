@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Source for public/og-image.png (1200x630). Re-render with:
+     node scripts/render-share-image.mjs -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; }
+      body {
+        width: 1200px;
+        height: 630px;
+        box-sizing: border-box;
+        padding: 84px 92px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-family: -apple-system, 'Segoe UI', 'Noto Sans', Roboto, sans-serif;
+        color: #1d1f27;
+        background:
+          radial-gradient(circle at 92% 12%, rgba(99, 122, 220, 0.18), transparent 42%),
+          radial-gradient(circle at 80% 95%, rgba(64, 180, 160, 0.16), transparent 45%),
+          #fafafb;
+      }
+      h1 { margin: 0 0 18px; font-size: 92px; letter-spacing: -0.02em; line-height: 1; }
+      .role { margin: 0 0 30px; font-size: 40px; font-weight: 600; color: #3552b8; }
+      .tag { margin: 0; font-size: 30px; line-height: 1.45; color: #4a4d5a; max-width: 900px; }
+      .foot { display: flex; align-items: center; justify-content: space-between; }
+      .url { font-size: 28px; color: #6a6d7a; letter-spacing: 0.01em; }
+      .swatches { display: flex; gap: 10px; }
+      .swatches i { width: 34px; height: 34px; border-radius: 8px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div>
+      <h1>Gino Clement</h1>
+      <p class="role">Identity architect · Seattle</p>
+      <p class="tag">By day I decide who gets access to what. After hours: self&#8209;hosting, small web apps, homebrewing, winemaking, D&amp;D.</p>
+    </div>
+    <div class="foot">
+      <span class="url">ginoclement.com</span>
+      <span class="swatches">
+        <i style="background:#c0563f"></i><i style="background:#d99a3a"></i><i style="background:#7aa35a"></i>
+        <i style="background:#3e8f8a"></i><i style="background:#4a6fc0"></i><i style="background:#7a5bb0"></i>
+      </span>
+    </div>
+  </body>
+</html>

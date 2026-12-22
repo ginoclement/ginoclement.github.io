@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Self-hosted platform — Gino Clement</title>
+    <meta
+      name="description"
+      content="Gino Clement's self-hosted platform: passkey-only SSO with Pocket ID and Traefik forward auth, and GitOps deploys from Gitea through Komodo."
+    />
+    <link rel="canonical" href="https://ginoclement.com/homelab/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Self-hosted platform — Gino Clement" />
+    <meta
+      property="og:description"
+      content="Passkey-only SSO with Pocket ID and Traefik forward auth, and GitOps deploys from Gitea through Komodo."
+    />
+    <meta property="og:url" content="https://ginoclement.com/homelab/" />
+    <meta property="og:image" content="https://ginoclement.com/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="blog-header">
+      <a class="home" href="/">Gino Clement</a>
+      <nav>
+        <a href="/photography/">Photography</a>
+        <a href="/projects/">Projects</a>
+      </nav>
+    </header>
+    <main class="blog-main">
+      <article class="post">
+        <header>
+          <h1>Self-hosted platform</h1>
+          <div class="post-meta">A home platform run the way I'd want a production one run</div>
+        </header>
+
+        <p>
+          At home I run a self-hosted platform: dozens of containers behind a single, passkey-only
+          sign-in. It's where I try identity and operations ideas on something real.
+        </p>
+
+        <h2 id="sign-in"><a class="anchor" href="#sign-in">Passkey-only sign-in</a></h2>
+        <p>
+          Nothing behind the platform accepts a password. <strong>Pocket ID</strong> is the identity
+          provider, and it only does passkeys (WebAuthn). <strong>Traefik</strong> sits in front of
+          every service and uses <em>forward auth</em>: before a request reaches an app, Traefik asks
+          the identity layer whether this session is allowed through. Apps that speak OIDC natively
+          sign in against Pocket ID directly instead.
+        </p>
+
+        <pre class="mermaid">
+flowchart LR
+  U[Browser] -->|request| T[Traefik]
+  T -->|forward auth check| A[Auth middleware]
+  A -->|no session: sign in| P[Pocket ID<br/>passkeys only]
+  P -->|OIDC| A
+  T -->|allowed| S[Self-hosted apps]
+  N[OIDC-native apps] -->|sign in directly| P</pre>
+
+        <h2 id="deploys"><a class="anchor" href="#deploys">GitOps deploys</a></h2>
+        <p>
+          Every service is defined in git. Changes land in <strong>Gitea</strong>, and
+          <strong>Komodo</strong> deploys them, so the repository is the source of truth for what's
+          running, and rolling back is a revert.
+        </p>
+
+        <pre class="mermaid">
+flowchart LR
+  C[Commit] --> G[Gitea]
+  G --> K[Komodo]
+  K --> D[Containers]</pre>
+
+        <h2 id="why"><a class="anchor" href="#why">Why bother</a></h2>
+        <p>
+          My day job is deciding who gets access to what. Running the same patterns at home, with
+          passkeys, SSO in front of everything, and declarative deploys, keeps me hands-on with
+          the trade-offs I design around at work.
+        </p>
+      </article>
+      <footer class="post-footer"><a href="/projects/">← All projects</a></footer>
+    </main>
+    <script type="module" src="/src/blog/main.js"></script>
+  </body>
+</html>

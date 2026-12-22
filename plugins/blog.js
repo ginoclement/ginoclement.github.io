@@ -17,6 +17,9 @@
  *   ---
  *
  * ```mermaid fenced blocks render as diagrams in the browser.
+ *
+ * The app gets `__BLOG_POST_COUNT__` (published posts only) so the Blog link
+ * can stay hidden until there is something to read.
  */
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
@@ -134,8 +137,9 @@ function page({title, description, body}) {
     <header class="blog-header">
       <a class="home" href="/">${SITE_NAME}</a>
       <nav>
-        <a href="/blog/">Blog</a>
+        <a href="/photography/">Photography</a>
         <a href="/projects/">Projects</a>
+        <a href="/blog/">Blog</a>
       </nav>
     </header>
     <main class="blog-main">
@@ -203,10 +207,12 @@ ${post.html}
 export default function blog({postsDir = 'posts', outDir = 'blog'} = {}) {
   let root;
   let includeDrafts;
+  let publishedCount = 0;
 
   const generate = () => {
     const out = resolve(root, outDir);
     const posts = loadPosts(resolve(root, postsDir), includeDrafts);
+    publishedCount = posts.filter((p) => !p.draft).length;
     rmSync(out, {recursive: true, force: true});
     mkdirSync(out, {recursive: true});
     writeFileSync(join(out, 'index.html'), indexPage(posts));
@@ -224,7 +230,11 @@ export default function blog({postsDir = 'posts', outDir = 'blog'} = {}) {
     config(config, {command}) {
       root = resolve(config.root ?? process.cwd());
       includeDrafts = command === 'serve';
-      return {build: {rollupOptions: {input: generate()}}};
+      const input = generate();
+      return {
+        build: {rollupOptions: {input}},
+        define: {__BLOG_POST_COUNT__: JSON.stringify(publishedCount)}
+      };
     },
     configureServer(server) {
       const dir = resolve(root, postsDir);

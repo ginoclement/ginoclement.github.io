@@ -33,7 +33,7 @@ function distSq(a, b) {
   return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 }
 
-export default function ColorSpace({images, onSelect, simTarget, onClearSim}) {
+export default function ColorSpace({images, onSelect, simTarget, onClearSim, onWebGLError}) {
   const [layout, setLayout] = useState('color');
   const [constellation, setConstellation] = useState(false);
 
@@ -174,6 +174,10 @@ export default function ColorSpace({images, onSelect, simTarget, onClearSim}) {
           controller={true}
           layers={layers}
           getTooltip={({object}) => object && object.name}
+          onError={(error) => {
+            // A lost or failed WebGL context would leave a blank canvas.
+            if (/webgl|context/i.test(String(error?.message ?? error))) onWebGLError?.();
+          }}
           onClick={({layer}) => {
             if (!layer) onSelect(null);
           }}

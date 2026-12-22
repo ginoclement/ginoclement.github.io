@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {API_BASE_URL, faceUrl} from '../config.js';
 import {api} from './api.js';
 import {compressImage} from './imageTools.js';
+import {applyRecommended} from './recommendedLinks.js';
 
 function slugify(title) {
   return (
@@ -126,6 +127,15 @@ export default function LinksEditor({token, run}) {
           {seeded && ' (suggestions prefilled; Save to publish)'}
         </span>
         <span className="links-actions">
+          <button
+            onClick={() => {
+              setLinks((l) => applyRecommended(l));
+              setDirty(true);
+            }}
+            title="Reorder and describe links per the recommended set (keeps images); review, then Save"
+          >
+            Apply recommended
+          </button>
           <button onClick={() => { setLinks((l) => [...l, {...EMPTY}]); setDirty(true); }}>
             + Add
           </button>

@@ -3,7 +3,7 @@ import {hueSortKey} from '../lib/color.js';
 import {imageUrl} from '../config.js';
 
 /** Every photo as a square tile, sorted by hue into a gradient contact sheet. */
-export default function Wall({images, onSelect}) {
+export default function Wall({images, onSelect, caption}) {
   const sorted = useMemo(
     () => [...images].sort((a, b) => hueSortKey(a.color) - hueSortKey(b.color)),
     [images]
@@ -11,7 +11,7 @@ export default function Wall({images, onSelect}) {
   return (
     <div className="view-pad">
       <p className="view-caption">
-        Every photo, arranged by color. Click a tile to open it.
+        {caption ?? 'Every photo, arranged by color. Click a tile to open it.'}
       </p>
       <div className="wall">
         {sorted.map((img) => (
