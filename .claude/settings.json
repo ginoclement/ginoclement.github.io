@@ -1,0 +1,11 @@
+{
+  "env": {
+    "GIT_AUTHOR_NAME": "Gino Clement",
+    "GIT_AUTHOR_EMAIL": "6053220+ginoclement@users.noreply.github.com",
+    "GIT_COMMITTER_NAME": "Gino Clement",
+    "GIT_COMMITTER_EMAIL": "6053220+ginoclement@users.noreply.github.com"
+  },
+  "attribution": {
+    "commit": "Co-authored-by: Claude <noreply@anthropic.com>"
+  }
+}
