@@ -12,6 +12,7 @@ import Stats from './views/Stats.jsx';
 import Mosaic from './views/Mosaic.jsx';
 import ProjectsPortfolio from './views/ProjectsPortfolio.jsx';
 import Home from './Home.jsx';
+import {track} from './lib/analytics.js';
 import './App.css';
 
 // Each page is its own built HTML file (index.html, photography/index.html,
@@ -186,7 +187,10 @@ export default function App() {
                 <button
                   key={v.key}
                   className={`nav-btn sub${view === v.key ? ' active' : ''}`}
-                  onClick={() => setView(v.key)}
+                  onClick={() => {
+                    setView(v.key);
+                    track('photo_view', {view: v.key});
+                  }}
                 >
                   {v.label}
                 </button>

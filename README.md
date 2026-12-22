@@ -105,6 +105,15 @@ GITHUB_TOKEN` and `npx wrangler deploy`. Optional vars: `GITHUB_REPO`,
    **Sync bucket** to register anything you already uploaded, then
    **Analyze missing** and **Publish**.
 
+## Analytics
+
+Google Analytics 4 is added to every built page except the admin by
+`plugins/analytics.js`, and only when the `GA_MEASUREMENT_ID` repository
+variable (Settings → Secrets and variables → Actions → Variables) holds a
+`G-...` ID; re-run the deploy after setting it. Visitors sending Global
+Privacy Control or Do Not Track are not tracked. Custom events:
+`generate_lead` (contact form sent) and `photo_view` (gallery view switch).
+
 ## Development
 
 ```sh

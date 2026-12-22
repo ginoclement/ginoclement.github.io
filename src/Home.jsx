@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {API_BASE_URL, imageUrl} from './config.js';
+import {track} from './lib/analytics.js';
 import {hueSortKey} from './lib/color.js';
 import {ABOUT, FEATURED, GITHUB_URL, LINKEDIN_URL, NAME, RESUME_URL, TAGLINE} from './profile.js';
 import {photoAlt, photoTitle} from './lib/photoTitle.js';
@@ -66,6 +67,7 @@ function ContactForm() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? 'Something went wrong — please try again.');
+      track('generate_lead', {method: 'contact_form'});
       setState('sent');
     } catch (err) {
       setError(err.message);

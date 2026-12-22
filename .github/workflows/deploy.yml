@@ -30,9 +30,11 @@ jobs:
           # API_BASE_URL: URL of the deployed Cloudflare Worker (worker/).
           # GOOGLE_CLIENT_ID: OAuth client ID for the admin page sign-in.
           # IMAGE_BASE_URL: optional override for where photos are served from.
+          # GA_MEASUREMENT_ID: optional Google Analytics 4 ID (G-...); off when unset.
           VITE_API_BASE_URL: ${{ vars.API_BASE_URL }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           VITE_IMAGE_BASE_URL: ${{ vars.IMAGE_BASE_URL }}
+          VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
       - uses: actions/configure-pages@v5
         with:
           enablement: true
