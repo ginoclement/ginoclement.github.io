@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {API_BASE_URL, faceUrl} from '../config.js';
 import ProjectHedron from './ProjectHedron.jsx';
+import {applyRecommended} from '../lib/recommendedLinks.js';
 
 const GITHUB_USER = 'ginoclement';
 const EXCLUDED = new Set(['ginoclement.github.io']);
@@ -202,7 +203,13 @@ export default function ProjectsPortfolio() {
         .catch(() => {});
       fetch(`${API_BASE_URL}/api/links`)
         .then((r) => (r.ok ? r.json() : {links: []}))
-        .then((json) => setLinks(json.links ?? []))
+        .then((json) => {
+          const saved = json.links ?? [];
+          // Until the recommended set has been saved from the admin (it adds the
+          // homelab tile), show it anyway; after that the saved order wins.
+          const curated = saved.some((l) => l.url.includes('ginoclement.com/homelab'));
+          setLinks(curated ? saved : applyRecommended(saved).filter((l) => !l.hidden));
+        })
         .catch(() => setLinks([]));
     } else {
       setLinks([]);

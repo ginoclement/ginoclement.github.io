@@ -1,5 +1,6 @@
 import {imageUrl} from './config.js';
 import {rgbCss} from './lib/color.js';
+import {photoAlt, photoTitle} from './lib/photoTitle.js';
 
 function exifCaption(image) {
   const e = image.exif;
@@ -59,7 +60,7 @@ async function downloadPoster(image) {
 
   ctx.fillStyle = '#1c1c22';
   ctx.font = '600 34px -apple-system, "Segoe UI", sans-serif';
-  const base = image.name.split('/').pop().replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+  const base = photoTitle(image);
   ctx.fillText(base, PAD, paletteY + PALETTE_H + 58);
   const caption = exifCaption(image);
   if (caption) {
@@ -82,12 +83,13 @@ export default function ImageBox({image, onClose, onFindSimilar, playing, onTogg
       <div className="centered" onClick={(e) => e.stopPropagation()}>
         <img
           src={imageUrl(image.name, {v: image.v})}
-          alt={image.name}
+          alt={photoAlt(image)}
           onClick={onClose}
         />
         <div className="lightbox-bar">
           <span className="lightbox-caption">
-            {image.name.split('/').pop()}
+            {/* Date-only titles would repeat the date that the caption shows. */}
+            {/^Photo( from |$)/.test(photoTitle(image)) ? 'Photo' : photoTitle(image)}
             {caption && <em> — {caption}</em>}
           </span>
           <span className="lightbox-actions">

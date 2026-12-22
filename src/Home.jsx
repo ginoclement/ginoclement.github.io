@@ -1,7 +1,8 @@
-import {useMemo} from 'react';
-import {imageUrl} from './config.js';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {API_BASE_URL, imageUrl} from './config.js';
 import {hueSortKey} from './lib/color.js';
 import {ABOUT, FEATURED, GITHUB_URL, LINKEDIN_URL, NAME, RESUME_URL, TAGLINE} from './profile.js';
+import {photoAlt, photoTitle} from './lib/photoTitle.js';
 
 const STRIP_SIZE = 10;
 
@@ -40,9 +41,79 @@ function FeaturedCard({project}) {
   );
 }
 
+/** Contact form; messages land in the admin's Messages tab (no address shown here). */
+function ContactForm() {
+  const [state, setState] = useState('idle');
+  const [error, setError] = useState(null);
+  const openedAt = useRef(Date.now());
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    setState('sending');
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/contact`, {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({
+          name: form.get('name'),
+          email: form.get('email'),
+          message: form.get('message'),
+          website: form.get('website'),
+          elapsedMs: Date.now() - openedAt.current
+        })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? 'Something went wrong — please try again.');
+      setState('sent');
+    } catch (err) {
+      setError(err.message);
+      setState('idle');
+    }
+  };
+
+  if (state === 'sent') {
+    return <p className="contact-sent">Thanks — your message is on its way. I'll reply by email.</p>;
+  }
+  return (
+    <form className="contact-form" onSubmit={submit}>
+      <div className="contact-row">
+        <label>
+          Name
+          <input name="name" autoComplete="name" maxLength={120} />
+        </label>
+        <label>
+          Your email <span className="req">(required, only used to reply)</span>
+          <input name="email" type="email" autoComplete="email" required maxLength={200} />
+        </label>
+      </div>
+      <label>
+        Message
+        <textarea name="message" rows={5} required maxLength={5000} />
+      </label>
+      {/* Honeypot: hidden from people, tempting to bots. */}
+      <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      {error && <p className="contact-error">{error}</p>}
+      <button className="pill primary" type="submit" disabled={state === 'sending'}>
+        {state === 'sending' ? 'Sending…' : 'Send message'}
+      </button>
+    </form>
+  );
+}
+
 /** Landing page: who Gino is first, then featured work, then the photography. */
 export default function Home({images, showBlog}) {
   const strip = useMemo(() => photoStrip(images ?? []), [images]);
+  // Only offer the form when the Worker has the contact endpoint deployed.
+  const [contact, setContact] = useState(false);
+  useEffect(() => {
+    if (!API_BASE_URL) return;
+    fetch(`${API_BASE_URL}/api/contact`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((json) => setContact(json.enabled === true))
+      .catch(() => {});
+  }, []);
   return (
     <main className="home">
       <section className="about" aria-labelledby="about-name">
@@ -61,14 +132,15 @@ export default function Home({images, showBlog}) {
           <a className="pill" href={GITHUB_URL} target="_blank" rel="noreferrer">
             GitHub
           </a>
-          {RESUME_URL ? (
+          {contact && (
+            <a className="pill" href="#contact">
+              Contact
+            </a>
+          )}
+          {RESUME_URL && (
             <a className="pill" href={RESUME_URL} download>
               Resume (PDF)
             </a>
-          ) : (
-            <span className="pill muted" title="Resume PDF coming soon">
-              Resume (PDF) — coming soon
-            </span>
           )}
         </div>
       </section>
@@ -96,7 +168,7 @@ export default function Home({images, showBlog}) {
               <img
                 key={img.name}
                 src={imageUrl(img.name, {thumb: true, v: img.v})}
-                alt=""
+                alt={photoAlt(img)}
                 loading="lazy"
                 style={{background: `rgb(${img.color.join(',')})`}}
               />
@@ -105,10 +177,24 @@ export default function Home({images, showBlog}) {
         </section>
       )}
 
+      {contact && (
+        <section className="contact" id="contact" aria-labelledby="contact-title">
+          <div className="section-head">
+            <h2 id="contact-title">Contact</h2>
+          </div>
+          <p className="contact-intro">
+            Want to talk identity architecture, a role, or homebrew? Send a note, or reach me on{' '}
+            <a href={LINKEDIN_URL} target="_blank" rel="noreferrer">LinkedIn</a>.
+          </p>
+          <ContactForm />
+        </section>
+      )}
+
       <footer className="home-footer">
         <a href="/projects/">Projects</a>
         <a href="/photography/">Photography</a>
         {showBlog && <a href="/blog/">Blog</a>}
+        {contact && <a href="#contact">Contact</a>}
         <a href={LINKEDIN_URL} target="_blank" rel="noreferrer">LinkedIn</a>
         <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
       </footer>

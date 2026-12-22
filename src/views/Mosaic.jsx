@@ -1,5 +1,6 @@
 import {useRef, useState} from 'react';
 import {imageUrl} from '../config.js';
+import {photoAlt, photoTitle} from '../lib/photoTitle.js';
 
 const TILE_PX = 28;
 
@@ -119,7 +120,7 @@ export default function Mosaic({images}) {
           <select value={target} onChange={(e) => setTarget(e.target.value)}>
             {images.map((i) => (
               <option key={i.name} value={i.name}>
-                {i.name.split('/').pop()}
+                {photoTitle(i)}
               </option>
             ))}
           </select>

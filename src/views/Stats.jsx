@@ -3,6 +3,7 @@ import {imageUrl} from '../config.js';
 import {DayClock, MonthStrip, SeasonHeatmap, ActivityCalendar} from './stats/TimeCharts.jsx';
 import {LensAxis, ApertureIris, ExposureMap, GearTimeline, FovFan} from './stats/GearCharts.jsx';
 import {HueWheel, MoodMap} from './stats/ColorCharts.jsx';
+import {photoAlt, photoTitle} from '../lib/photoTitle.js';
 
 function StatTile({value, label}) {
   return (
@@ -26,8 +27,8 @@ function MatchGrid({matches, label, onClear, onSelect}) {
       {matches.length > 0 && (
         <div className="match-grid">
           {matches.map((p) => (
-            <button key={p.name} className="folder-photo" title={p.name} onClick={() => onSelect(p)}>
-              <img src={imageUrl(p.name, {thumb: true, v: p.v})} alt={p.name} loading="lazy" />
+            <button key={p.name} className="folder-photo" title={photoTitle(p)} onClick={() => onSelect(p)}>
+              <img src={imageUrl(p.name, {thumb: true, v: p.v})} alt={photoAlt(p)} loading="lazy" />
             </button>
           ))}
         </div>

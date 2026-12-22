@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {imageUrl} from '../config.js';
+import {photoTitle} from '../lib/photoTitle.js';
 import {api} from './api.js';
 import {computePalette} from './kmeans.js';
 import {compressImage, makeThumbnail, formatBytes} from './imageTools.js';
@@ -52,8 +53,9 @@ function cleanFolder(input) {
 }
 
 /** Full-size preview with metadata and management actions. */
-function PreviewOverlay({photo, onClose, onPublish, onArchive, onDelete, onPickColor}) {
+function PreviewOverlay({photo, onClose, onPublish, onArchive, onDelete, onPickColor, onTitle}) {
   const [dims, setDims] = useState(null);
+  const [title, setTitle] = useState(photo.title ?? '');
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -70,6 +72,22 @@ function PreviewOverlay({photo, onClose, onPublish, onArchive, onDelete, onPickC
         />
         <div className="preview-info">
           <p className="name" title={photo.name}>{photo.name}</p>
+          <form
+            className="title-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onTitle(title);
+            }}
+          >
+            <input
+              value={title}
+              placeholder={`Title shown on the site (default: ${photoTitle({...photo, title: ''})})`}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <button type="submit" disabled={title === (photo.title ?? '')}>
+              Save title
+            </button>
+          </form>
           <p className="meta">
             {dims ? `${dims[0]}×${dims[1]} px (served)` : 'measuring…'}
             {photo.size != null && ` · ${formatBytes(photo.size)}`}
@@ -678,6 +696,7 @@ export default function PhotosPanel({token, run, setStatus, photos, setPhotos, r
       </div>
       {previewPhoto && (
         <PreviewOverlay
+          key={previewPhoto.name}
           photo={previewPhoto}
           onClose={() => setPreviewName(null)}
           onPublish={(v) => patchPhoto(previewPhoto.name, {published: v})}
@@ -685,6 +704,7 @@ export default function PhotosPanel({token, run, setStatus, photos, setPhotos, r
             patchPhoto(previewPhoto.name, v ? {archived: true, published: false} : {archived: false})
           }
           onPickColor={(color) => patchPhoto(previewPhoto.name, {color})}
+          onTitle={(title) => patchPhoto(previewPhoto.name, {title})}
           onDelete={() => {
             removePhoto(previewPhoto.name);
             setPreviewName(null);
@@ -740,7 +760,7 @@ function PhotoCard({photo, selected, onSelect, onPublish, onPickColor, onRecompu
       </div>
       <div className="card-body">
         <p className="name" title={photo.name}>
-          {baseOf(photo.name)}
+          {photoTitle(photo)}
           {photo.size != null && <span className="size"> · {formatBytes(photo.size)}</span>}
         </p>
         {photo.palette ? (

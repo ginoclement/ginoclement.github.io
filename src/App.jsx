@@ -50,8 +50,8 @@ class WebGLBoundary extends Component {
 
 // Photo views, shown as tabs on the Photography page.
 const VIEWS = [
+  {key: 'wall', label: 'Photos'},
   {key: 'colors', label: 'Colors'},
-  {key: 'wall', label: 'Wall'},
   {key: 'threads', label: 'Threads'},
   {key: 'timeline', label: 'Timeline'},
   {key: 'folders', label: 'Collections'},
@@ -74,7 +74,8 @@ export default function App() {
   // (null = still loading); the bundled snapshot is only a fallback for when
   // the API can't be reached, or for API-less builds.
   const [images, setImages] = useState(API_BASE_URL ? null : bundledImages.data);
-  const [view, setView] = useState('colors');
+  // Land on real photos; the color-space view is one tab away.
+  const [view, setView] = useState('wall');
   const [webgl, setWebgl] = useState(hasWebGL);
   const [selected, setSelected] = useState(null);
   const [simTarget, setSimTarget] = useState(null);

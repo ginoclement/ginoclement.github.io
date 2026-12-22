@@ -4,12 +4,14 @@ import {api} from './api.js';
 import PhotosPanel from './PhotosPanel.jsx';
 import ProjectsPanel from './ProjectsPanel.jsx';
 import BlogPanel from './BlogPanel.jsx';
+import MessagesPanel from './MessagesPanel.jsx';
 import SitePanel from './SitePanel.jsx';
 
 const TABS = [
   {key: 'photos', label: 'Photos'},
   {key: 'projects', label: 'Projects'},
   {key: 'blog', label: 'Blog'},
+  {key: 'messages', label: 'Messages'},
   {key: 'site', label: 'Site'}
 ];
 
@@ -201,6 +203,9 @@ export default function Admin() {
       </section>
       <section hidden={tab !== 'blog'}>
         <BlogPanel token={token} run={run} />
+      </section>
+      <section hidden={tab !== 'messages'}>
+        <MessagesPanel token={token} run={run} />
       </section>
       <section hidden={tab !== 'site'}>
         <SitePanel token={token} run={run} photos={photos} email={profile?.email} onOpenTab={selectTab} />

@@ -1,6 +1,7 @@
 import {useMemo, useState} from 'react';
 import {hueSortKey, rgbCss} from '../lib/color.js';
 import {imageUrl} from '../config.js';
+import {photoAlt, photoTitle} from '../lib/photoTitle.js';
 
 function folderOf(name) {
   const i = name.lastIndexOf('/');
@@ -60,12 +61,12 @@ export default function Folders({images, onSelect}) {
                   <button
                     key={i.name}
                     className="folder-photo"
-                    title={i.name}
+                    title={photoTitle(i)}
                     onClick={() => onSelect(i)}
                   >
                     <img
                       src={imageUrl(i.name, {thumb: true, v: i.v})}
-                      alt={i.name}
+                      alt={photoAlt(i)}
                       loading="lazy"
                     />
                   </button>

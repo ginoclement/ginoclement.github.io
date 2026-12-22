@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {API_BASE_URL, faceUrl} from '../config.js';
 import {api} from './api.js';
 import {compressImage} from './imageTools.js';
-import {applyRecommended} from './recommendedLinks.js';
+import {applyRecommended} from '../lib/recommendedLinks.js';
 
 function slugify(title) {
   return (

@@ -1,15 +1,17 @@
 ---
 title: Passkey-only SSO for my homelab with Pocket ID and Traefik forward auth
-description: How I put every self-hosted service behind passkey sign-in, where forward auth stops working, and what I'd still improve.
+description: How browser access to my self-hosted apps goes through passkey-only SSO, where that model stops, and what I'd still improve.
 tags: identity, passkeys, self-hosting
 draft: true
 ---
 
-Everything I self-host sits behind one sign-in, and that sign-in has no password
-field. The identity provider is [Pocket ID](https://github.com/pocket-id/pocket-id),
-which only does passkeys, and [Traefik](https://traefik.io/) puts it in front of
-every service. This post covers how the pieces fit, where the design deliberately
-lets traffic around the proxy, and what I'd still change.
+Browser access to the apps I self-host goes through one sign-in, and that
+sign-in has no password field. The identity provider is
+[Pocket ID](https://github.com/pocket-id/pocket-id), which only does passkeys,
+and [Traefik](https://traefik.io/) sits in front of browser traffic. Not everything
+fits that model: apps with mobile clients keep their own logins, and some paths
+don't go through the proxy at all. This post covers how the pieces fit, where
+SSO stops, and what I'd still change.
 
 ## Two ways an app can trust a sign-in
 
@@ -48,8 +50,8 @@ sequenceDiagram
   T->>S: Forward request
 ```
 
-The rule I follow: native OIDC where the app supports it, forward auth for
-everything else. Forward auth only proves *someone* signed in; unless the app
+The rule I follow for browser apps: native OIDC where the app supports it,
+forward auth where it doesn't. Forward auth only proves *someone* signed in; unless the app
 reads the identity headers the auth service adds, every signed-in user looks the
 same to it.
 
@@ -64,17 +66,18 @@ passkey prompt and carry a cookie. Plenty of clients can't.
 - **API clients, sync tools and webhooks** authenticate with tokens or keys and
   can't complete an interactive sign-in at all.
 
-So those routes skip forward auth and rely on the app's own authentication
-instead, ideally native OIDC against the same Pocket ID. That's a deliberate
-trade-off, not an accident: those paths are only as strong as each app's own
-auth, so I keep that list short and review it whenever I add a service.
+So those clients skip forward auth and rely on the app's own authentication
+instead. That's why apps like Jellyfin and Home Assistant keep their own logins:
+their mobile apps can't follow a browser redirect to a passkey prompt. It's a
+deliberate trade-off, and it means those paths are only as strong as each app's
+own auth.
 
 ## What I'd still improve
 
 **Single logout.** Signing out of one app doesn't sign you out of the others.
 Forward-auth sessions, native OIDC sessions and the Pocket ID session all expire
 on their own schedules. Proper back-channel logout across every relying party
-would close that gap; for now, short session lifetimes do most of the work.
+would close that gap.
 
 **LAN exposure.** The SSO layer protects traffic that comes through Traefik.
 Anything that can reach a service directly on the local network, without going
@@ -84,7 +87,9 @@ they're only reachable via the proxy and segmenting the network, so being
 
 ## Why passkeys only
 
-Passkeys remove the password database, phishing and credential stuffing from the
-threat model in one move, and since this is my own platform I don't have to
-support a long tail of legacy users to do it. Recovery is the part to plan for:
+For everything that signs in through Pocket ID, passkeys take the password
+database, phishing and credential stuffing out of the threat model in one move,
+and since this is my own platform I don't have to support a long tail of legacy
+users to do it. Turning off password sign-in in the apps that still allow it is
+next. Recovery is the part to plan for:
 more than one passkey registered per account, on more than one device.

@@ -5,6 +5,7 @@ import {COORDINATE_SYSTEM, OrbitView} from '@deck.gl/core';
 import {rgbToHsl, paletteDistance} from '../lib/color.js';
 import {mdsProject} from '../lib/mds.js';
 import {imageUrl} from '../config.js';
+import {photoAlt, photoTitle} from '../lib/photoTitle.js';
 
 const isMobile = window.matchMedia('(pointer: coarse)').matches;
 
@@ -131,7 +132,7 @@ export default function ColorSpace({images, onSelect, simTarget, onClearSim, onW
       <div className="space-controls">
         {simTarget ? (
           <span className="sim-banner">
-            similar to <strong>{simTarget.name.split('/').pop()}</strong>
+            similar to <strong>{photoTitle(simTarget)}</strong>
             <button onClick={onClearSim}>back to space</button>
           </span>
         ) : (
@@ -159,8 +160,8 @@ export default function ColorSpace({images, onSelect, simTarget, onClearSim, onW
           <p>closest matches by palette — click to open</p>
           <div className="similar-thumbs">
             {ranked.slice(0, 16).map(({img, sim}) => (
-              <button key={img.name} title={img.name} onClick={() => onSelect(img)}>
-                <img src={imageUrl(img.name, {thumb: true, v: img.v})} alt={img.name} loading="lazy" />
+              <button key={img.name} title={photoTitle(img)} onClick={() => onSelect(img)}>
+                <img src={imageUrl(img.name, {thumb: true, v: img.v})} alt={photoAlt(img)} loading="lazy" />
                 <span>{Math.round(sim * 100)}%</span>
               </button>
             ))}
@@ -173,7 +174,7 @@ export default function ColorSpace({images, onSelect, simTarget, onClearSim, onW
           initialViewState={INITIAL_VIEW_STATE}
           controller={true}
           layers={layers}
-          getTooltip={({object}) => object && object.name}
+          getTooltip={({object}) => object && photoTitle(object)}
           onError={(error) => {
             // A lost or failed WebGL context would leave a blank canvas.
             if (/webgl|context/i.test(String(error?.message ?? error))) onWebGLError?.();

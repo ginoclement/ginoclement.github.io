@@ -11,17 +11,21 @@
  *   GET  /images/<name>        -> the image bytes
  *   GET  /api/links            -> {links} curated for the Projects page (minus hidden)
  *   GET  /api/paths            -> {paths} short URLs resolved by the site's 404.html
+ *   GET  /api/contact          -> {enabled: true}; lets the site show its form
+ *   POST /api/contact          -> store a contact-form message (read in the admin)
  *
  * Admin endpoints (require a Google OIDC ID token in `Authorization: Bearer`,
  * verified against Google's JWKS and the ALLOWED_EMAILS allowlist):
  *   GET    /api/photos         -> full manifest entries
  *   PUT    /api/photos/<name>  -> upload image bytes (metadata in x-photo-meta)
- *   PATCH  /api/photos/<name>  -> update {published, color, palette}
+ *   PATCH  /api/photos/<name>  -> update {published, title, color, palette, ...}
  *   DELETE /api/photos/<name>  -> remove image and manifest entry
  *   POST   /api/sync           -> register bucket objects missing from manifest
  *   GET    /api/links/all      -> every link, including hidden ones
  *   PUT    /api/links          -> replace {links}
  *   PUT    /api/paths          -> replace {paths}
+ *   GET    /api/messages       -> contact-form messages, newest first
+ *   DELETE /api/messages/<id>  -> delete one message
  *   GET    /api/posts          -> blog posts (Markdown in the site repo's posts/)
  *   PUT    /api/posts          -> create/update a post {path, content, sha?, message}
  *   DELETE /api/posts          -> delete a post {path, sha, message}
@@ -35,6 +39,8 @@ const MANIFEST_KEY = '_manifest.json';
 const LINKS_KEY = '_links.json';
 const SETTINGS_KEY = '_settings.json';
 const PATHS_KEY = '_paths.json';
+const MESSAGE_PREFIX = '_messages/';
+const MESSAGES_PER_HOUR = 3;
 // Site paths that configured paths may not claim.
 const RESERVED_PATHS = new Set(['projects', 'blog', 'photography', 'homelab', 'admin', 'admin.html', 'assets', 'api', 'images', '404.html']);
 const PATH_TYPES = new Set(['redirect', 'placeholder']);
@@ -192,6 +198,57 @@ async function deleteThumbs(env, name) {
   await env.PHOTOS.delete(LEGACY_THUMB_PREFIX + name);
 }
 
+// --------------------------------------------------------- contact messages
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function saveContactMessage(request, env) {
+  let data;
+  try {
+    data = await request.json();
+  } catch {
+    return {status: 400, body: {error: 'bad json'}};
+  }
+  // Bots fill the hidden "website" field or submit instantly; pretend success.
+  if (data.website || (Number(data.elapsedMs) || 0) < 3000) return {status: 200, body: {ok: true}};
+  const name = String(data.name ?? '').trim().slice(0, 120);
+  const email = String(data.email ?? '').trim().slice(0, 200);
+  const message = String(data.message ?? '').trim().slice(0, 5000);
+  if (!message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {status: 400, body: {error: 'Please include your email address and a message.'}};
+  }
+  // Rate limit per sender IP (stored only as a truncated hash).
+  const ipHash = (await sha256Hex(request.headers.get('cf-connecting-ip') ?? 'unknown')).slice(0, 12);
+  const now = Date.now();
+  const recent = await env.PHOTOS.list({prefix: MESSAGE_PREFIX, limit: 1000});
+  const fromSender = recent.objects.filter((o) => {
+    const [ts, hash] = o.key.slice(MESSAGE_PREFIX.length).replace(/\.json$/, '').split('-');
+    return hash === ipHash && now - Number(ts) < 60 * 60 * 1000;
+  });
+  if (fromSender.length >= MESSAGES_PER_HOUR) {
+    return {status: 429, body: {error: 'Too many messages — please try again later.'}};
+  }
+  const id = `${now}-${ipHash}-${crypto.randomUUID().slice(0, 8)}`;
+  await env.PHOTOS.put(`${MESSAGE_PREFIX}${id}.json`, JSON.stringify({id, name, email, message, receivedAt: now}), {
+    httpMetadata: {contentType: 'application/json'}
+  });
+  return {status: 200, body: {ok: true}};
+}
+
+async function listMessages(env) {
+  const listing = await env.PHOTOS.list({prefix: MESSAGE_PREFIX, limit: 1000});
+  const messages = await Promise.all(
+    listing.objects.map(async (o) => {
+      const obj = await env.PHOTOS.get(o.key);
+      return obj ? obj.json() : null;
+    })
+  );
+  return messages.filter(Boolean).sort((a, b) => b.receivedAt - a.receivedAt);
+}
+
 // -------------------------------------------------------------- blog posts
 
 const POST_PATH = /^posts\/\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*\.md$/;
@@ -280,8 +337,9 @@ async function handle(request, env) {
     const manifest = await loadManifest(env);
     const data = photoList(manifest)
       .filter((p) => p.published && p.color && !p.archived)
-      .map(({name, color, palette, exif, features, uploadedAt}) => ({
+      .map(({name, title, color, palette, exif, features, uploadedAt}) => ({
         name,
+        title,
         color,
         palette,
         exif,
@@ -348,6 +406,15 @@ async function handle(request, env) {
     });
   }
 
+  if (method === 'GET' && url.pathname === '/api/contact') {
+    return json({enabled: true}, 200, {...cors, 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300'});
+  }
+
+  if (method === 'POST' && url.pathname === '/api/contact') {
+    const {status, body} = await saveContactMessage(request, env);
+    return json(body, status, {...cors, 'access-control-allow-origin': '*'});
+  }
+
   if (method === 'GET' && url.pathname.startsWith('/images/')) {
     const name = photoName(url.pathname, '/images/');
     if (!name) return json({error: 'bad name'}, 400, cors);
@@ -372,6 +439,17 @@ async function handle(request, env) {
 
   const user = await requireAuth(request, env);
   if (!user) return json({error: 'unauthorized'}, 401, cors);
+
+  if (method === 'GET' && url.pathname === '/api/messages') {
+    return json({messages: await listMessages(env)}, 200, cors);
+  }
+
+  if (method === 'DELETE' && url.pathname.startsWith('/api/messages/')) {
+    const id = url.pathname.slice('/api/messages/'.length);
+    if (!/^\d+-[0-9a-f]{12}-[0-9a-f]{8}$/.test(id)) return json({error: 'bad id'}, 400, cors);
+    await env.PHOTOS.delete(`${MESSAGE_PREFIX}${id}.json`);
+    return json({deleted: id}, 200, cors);
+  }
 
   if (url.pathname === '/api/posts') {
     try {
@@ -652,6 +730,7 @@ async function handle(request, env) {
 
       if (typeof patch.published === 'boolean') entry.published = patch.published;
       if (typeof patch.archived === 'boolean') entry.archived = patch.archived;
+      if (typeof patch.title === 'string') entry.title = patch.title.trim().slice(0, 120) || undefined;
       if (Array.isArray(patch.color)) entry.color = patch.color;
       if (Array.isArray(patch.palette)) entry.palette = patch.palette;
       if (Array.isArray(patch.features)) entry.features = patch.features;

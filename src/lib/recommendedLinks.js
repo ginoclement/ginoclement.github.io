@@ -1,6 +1,8 @@
 // Recommended order and one-line descriptions for the Projects page. The
 // admin's "Apply recommended" merges these into the editor (keeping each
-// existing link's face image and motion); nothing is published until Save.
+// existing link's face image and motion); nothing is saved until Save. Until
+// then, the Projects page applies the same merge for display (see
+// ProjectsPortfolio), so the recommended order shows before it's saved.
 
 export const RECOMMENDED = [
   {
@@ -14,7 +16,7 @@ export const RECOMMENDED = [
     match: 'ginoclement.com/homelab',
     title: 'Self-hosted platform',
     url: 'https://ginoclement.com/homelab/',
-    description: 'Passkey-only SSO with Pocket ID and Traefik forward auth; GitOps deploys from Gitea through Komodo.',
+    description: 'Passkey-only SSO for browser access (Pocket ID, Traefik forward auth); GitOps deploys from Gitea through Komodo.',
     tag: 'infrastructure'
   },
   {
@@ -82,8 +84,16 @@ export const RECOMMENDED = [
     url: 'https://cryptoviz-ten.vercel.app/',
     description: 'A bitcoin network explorer: live mempool, block history and network stats.',
     tag: 'data viz'
-  },
-  {match: 'rifle.design', hidden: true}
+  }
+];
+
+// Descriptions for links that keep their saved position. Rifle Design stays
+// where it is until Gino decides whether to remove or move it.
+const DESCRIBE_IN_PLACE = [
+  {
+    match: 'rifle.design',
+    description: 'Plan a rifle build part by part in 3D, with compatibility checks and price comparison.'
+  }
 ];
 
 function matches(link, match) {
@@ -118,5 +128,9 @@ export function applyRecommended(links) {
       hidden: existing?.hidden ?? false
     });
   }
-  return [...ordered, ...remaining, ...hiddenAtEnd];
+  const described = remaining.map((link) => {
+    const extra = DESCRIBE_IN_PLACE.find((d) => matches(link, d.match));
+    return extra && !link.description ? {...link, description: extra.description} : link;
+  });
+  return [...ordered, ...described, ...hiddenAtEnd];
 }

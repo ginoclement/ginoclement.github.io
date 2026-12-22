@@ -8,8 +8,7 @@ export const TAGLINE =
   'After hours: self-hosting, small web apps, homebrewing, winemaking, D&D.';
 
 export const ABOUT = [
-  "I'm Gino, an identity architect in Seattle. By day I decide who gets access to what. " +
-    "For 11 years I've designed identity platforms for large organizations, from sign-in for " +
+  "I'm Gino, an identity architect in Seattle. For 11 years I've designed identity platforms for large organizations, from sign-in for " +
     'millions of customers to workforce access and governance, on Okta, Auth0, SailPoint and ' +
     "more. I lead teams but stay hands-on, and I'm a CISSP.",
   'After hours, the same instincts go into everything else. I run a self-hosted platform at ' +
@@ -42,8 +41,8 @@ export const FEATURED = [
     url: '/homelab/',
     image: '/previews/homelab.jpg',
     blurb:
-      'Passkey-only SSO with Pocket ID and Traefik forward auth, GitOps deploys from Gitea ' +
-      'through Komodo, and dozens of containers behind it.'
+      'Dozens of containers deployed from Gitea through Komodo, with passkey-only SSO for ' +
+      'browser access via Pocket ID and Traefik forward auth.'
   },
   {
     title: 'Terrain → STL',

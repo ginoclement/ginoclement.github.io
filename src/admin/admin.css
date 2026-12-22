@@ -1059,3 +1059,49 @@ button.danger:hover {
     height: 110vh;
   }
 }
+
+.title-form {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+
+.title-form input {
+  flex: 1;
+  background: #12121a;
+  color: #e8e8ee;
+  border: 1px solid #34344a;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.message {
+  border-top: 1px solid #2a2a36;
+  padding: 10px 0;
+}
+
+.message header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.message header .spacer {
+  flex: 1;
+}
+
+.message header button {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.message p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  color: #d8d8e2;
+  font-size: 14px;
+  line-height: 1.5;
+}
