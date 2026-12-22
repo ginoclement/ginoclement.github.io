@@ -30,6 +30,7 @@
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {
+  accentHue,
   articleHtml,
   escapeHtml,
   postFromSource,
@@ -57,6 +58,9 @@ function loadPosts(postsDir, includeDrafts) {
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 }
 
+const FONTS =
+  'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=JetBrains+Mono:wght@400;600&display=swap';
+
 function page({title, description, body}) {
   return `<!doctype html>
 <html lang="en">
@@ -68,6 +72,10 @@ function page({title, description, body}) {
     <meta name="description" content="${escapeHtml(description)}" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
+    <meta name="theme-color" content="#0c0e13" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="${FONTS}" />
   </head>
   <body>
     <header class="blog-header">
@@ -81,6 +89,15 @@ function page({title, description, body}) {
     <main class="blog-main">
 ${body}
     </main>
+    <footer class="site-foot">
+      <a href="/">ginoclement.com</a>
+      <span>·</span>
+      <a href="/blog/">Blog</a>
+      <span>·</span>
+      <a href="/projects/">Projects</a>
+      <span>·</span>
+      <a href="/photography/">Photography</a>
+    </footer>
     <script type="module" src="/src/blog/main.js"></script>
   </body>
 </html>
@@ -90,7 +107,7 @@ ${body}
 function postItems(posts) {
   return posts
     .map(
-      (p) => `      <li>
+      (p) => `      <li style="--h: ${accentHue(p.slug)}">
         <a href="/blog/${p.slug}/">
           <h2>${escapeHtml(p.title)}</h2>
           ${p.description ? `<p>${escapeHtml(p.description)}</p>` : ''}
@@ -136,7 +153,7 @@ function indexPage(posts, series, tags) {
       <ul class="series-list">
 ${series
   .map(
-    (s) => `        <li>
+    (s) => `        <li style="--h: ${accentHue(s.slug)}">
           <a href="/blog/series/${s.slug}/">
             <strong>${escapeHtml(s.title)}</strong>
             <span>${s.parts.length} part${s.parts.length === 1 ? '' : 's'} · latest ${escapeHtml(s.parts.at(-1).date)}</span>

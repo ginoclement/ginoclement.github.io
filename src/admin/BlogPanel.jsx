@@ -1,6 +1,14 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import blogCss from '../blog/blog.css?raw';
-import {articleHtml, parseFrontMatter, postFromSource, serializePost, slugify} from '../blog/markdown.js';
+import {
+  accentHue,
+  articleHtml,
+  parseFrontMatter,
+  postFromSource,
+  serializePost,
+  slugify
+} from '../blog/markdown.js';
+import {mermaidTheme} from '../blog/mermaidTheme.js';
 import {api} from './api.js';
 
 const TEMPLATE_BODY = `Write the post here in Markdown.
@@ -89,14 +97,12 @@ let mermaidPromise;
 let renderSeq = 0;
 
 /** Renders mermaid blocks to inline SVG so the sandboxed preview needs no scripts. */
-async function renderDiagrams(html) {
+async function renderDiagrams(html, hue) {
   const blocks = [...html.matchAll(/<pre class="mermaid">([\s\S]*?)<\/pre>/g)];
   if (!blocks.length) return html;
-  mermaidPromise ??= import('mermaid').then(({default: mermaid}) => {
-    mermaid.initialize({startOnLoad: false, theme: 'neutral'});
-    return mermaid;
-  });
+  mermaidPromise ??= import('mermaid').then(({default: mermaid}) => mermaid);
   const mermaid = await mermaidPromise;
+  mermaid.initialize({startOnLoad: false, theme: 'base', themeVariables: mermaidTheme(hue)});
   let out = html;
   for (const [whole, source] of blocks) {
     let svg;
@@ -116,7 +122,7 @@ function previewDocument(article) {
 <style>${blogCss}
 .mermaid-preview { text-align: center; margin: 20px 0; }
 .mermaid-preview svg { max-width: 100%; height: auto; }
-.diagram-error { color: #b3261e; white-space: pre-wrap; }</style>
+.diagram-error { color: #ff8a80; white-space: pre-wrap; }</style>
 </head><body><main class="blog-main">${article}</main></body></html>`;
 }
 
@@ -165,7 +171,7 @@ export default function BlogPanel({token, run}) {
       const seriesParts = post.seriesSlug
         ? [...summaries.filter((p) => p.seriesSlug === post.seriesSlug && p.path !== path), post]
         : [];
-      const html = await renderDiagrams(articleHtml(post, {seriesParts}));
+      const html = await renderDiagrams(articleHtml(post, {seriesParts}), accentHue(post.slug));
       setPreview(previewDocument(html));
     }, 250);
     return () => clearTimeout(timer.current);

@@ -120,6 +120,30 @@ export function postMeta(post) {
     .join(' · ');
 }
 
+// Accent hues drawn from the photography palette (rust, amber, moss, teal,
+// blue, violet); each post gets one, picked by its slug.
+const ACCENT_HUES = [14, 36, 95, 172, 218, 266];
+
+export function accentHue(key) {
+  let hash = 0;
+  for (const ch of String(key)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return ACCENT_HUES[hash % ACCENT_HUES.length];
+}
+
+/** Five swatches around the post's accent, like a photo's palette. */
+function paletteStrip(hue) {
+  const swatches = [
+    [hue, 62, 34],
+    [hue, 70, 52],
+    [(hue + 28) % 360, 64, 62],
+    [(hue + 330) % 360, 45, 44],
+    [hue, 30, 78]
+  ];
+  return `<div class="palette-strip" aria-hidden="true">${swatches
+    .map(([h, sat, l]) => `<i style="background:hsl(${h} ${sat}% ${l}%)"></i>`)
+    .join('')}</div>`;
+}
+
 export function tagHref(tag) {
   return `/blog/tags/${slugify(tag)}/`;
 }
@@ -172,8 +196,10 @@ export function seriesNavHtml(post, parts, {compact = false} = {}) {
 export function articleHtml(post, {seriesParts = []} = {}) {
   const seriesNav = seriesNavHtml(post, seriesParts);
   const seriesEnd = seriesNavHtml(post, seriesParts, {compact: true});
-  return `      <article class="post">
+  const hue = accentHue(post.slug);
+  return `      <article class="post" style="--h: ${hue}">
         <header>
+          ${paletteStrip(hue)}
           <h1>${escapeHtml(post.title)}</h1>
           <div class="post-meta">${postMeta(post)}</div>
           ${tagsHtml(post.tags)}
