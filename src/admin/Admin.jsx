@@ -3,11 +3,13 @@ import {API_BASE_URL, GOOGLE_CLIENT_ID} from '../config.js';
 import {api} from './api.js';
 import PhotosPanel from './PhotosPanel.jsx';
 import ProjectsPanel from './ProjectsPanel.jsx';
+import BlogPanel from './BlogPanel.jsx';
 import SitePanel from './SitePanel.jsx';
 
 const TABS = [
   {key: 'photos', label: 'Photos'},
   {key: 'projects', label: 'Projects'},
+  {key: 'blog', label: 'Blog'},
   {key: 'site', label: 'Site'}
 ];
 
@@ -196,6 +198,9 @@ export default function Admin() {
       </section>
       <section hidden={tab !== 'projects'}>
         <ProjectsPanel token={token} run={run} />
+      </section>
+      <section hidden={tab !== 'blog'}>
+        <BlogPanel token={token} run={run} />
       </section>
       <section hidden={tab !== 'site'}>
         <SitePanel token={token} run={run} photos={photos} email={profile?.email} onOpenTab={selectTab} />

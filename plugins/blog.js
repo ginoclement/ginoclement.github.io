@@ -23,67 +23,14 @@
  */
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
-import {Marked} from 'marked';
+import {
+  articleHtml,
+  escapeHtml,
+  postFromSource,
+  postMeta
+} from '../src/blog/markdown.js';
 
 const SITE_NAME = 'Gino Clement';
-
-function escapeHtml(s) {
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function slugify(s) {
-  return s
-    .toLowerCase()
-    .replace(/<[^>]+>/g, '')
-    .replace(/&[a-z]+;/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
-const marked = new Marked({
-  gfm: true,
-  renderer: {
-    // Mermaid reads the diagram source from the element's text at runtime.
-    code({text, lang}) {
-      if (lang === 'mermaid') return `<pre class="mermaid">${escapeHtml(text)}</pre>\n`;
-      const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
-      return `<pre><code${cls}>${escapeHtml(text)}</code></pre>\n`;
-    },
-    // Linkable headings.
-    heading({tokens, depth}) {
-      const html = this.parser.parseInline(tokens);
-      const id = slugify(html);
-      return `<h${depth} id="${id}"><a class="anchor" href="#${id}">${html}</a></h${depth}>\n`;
-    }
-  }
-});
-
-/** Parses a minimal `key: value` front matter block. */
-function parseFrontMatter(source) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(source);
-  if (!match) return {meta: {}, body: source};
-  const meta = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const m = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
-    if (!m) continue;
-    let value = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
-    if (m[1] === 'tags') {
-      value = value
-        .replace(/^\[|\]$/g, '')
-        .split(',')
-        .map((t) => t.trim().replace(/^(['"])(.*)\1$/, '$2'))
-        .filter(Boolean);
-    } else if (value === 'true' || value === 'false') {
-      value = value === 'true';
-    }
-    meta[m[1]] = value;
-  }
-  return {meta, body: source.slice(match[0].length)};
-}
 
 function loadPosts(postsDir, includeDrafts) {
   let files = [];
@@ -93,32 +40,9 @@ function loadPosts(postsDir, includeDrafts) {
     return [];
   }
   return files
-    .map((file) => {
-      const {meta, body} = parseFrontMatter(readFileSync(join(postsDir, file), 'utf8'));
-      const base = file.replace(/\.md$/, '');
-      const fileDate = /^(\d{4}-\d{2}-\d{2})-/.exec(base)?.[1];
-      const slug = meta.slug ? slugify(meta.slug) : slugify(base.replace(/^\d{4}-\d{2}-\d{2}-/, ''));
-      const date = String(meta.date ?? fileDate ?? '');
-      const words = body.split(/\s+/).filter(Boolean).length;
-      return {
-        slug,
-        title: meta.title ?? slug,
-        description: meta.description ?? '',
-        date,
-        tags: Array.isArray(meta.tags) ? meta.tags : [],
-        draft: meta.draft === true,
-        minutes: Math.max(1, Math.round(words / 230)),
-        html: marked.parse(body)
-      };
-    })
+    .map((file) => postFromSource(file, readFileSync(join(postsDir, file), 'utf8')))
     .filter((p) => includeDrafts || !p.draft)
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
-}
-
-function formatDate(date) {
-  const d = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC'});
 }
 
 function page({title, description, body}) {
@@ -151,16 +75,6 @@ ${body}
 `;
 }
 
-function postMeta(post) {
-  return [
-    post.date && `<time datetime="${escapeHtml(post.date)}">${formatDate(post.date)}</time>`,
-    `${post.minutes} min read`,
-    post.draft && '<span class="draft">draft</span>'
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 function indexPage(posts) {
   const items = posts.length
     ? posts
@@ -186,20 +100,10 @@ ${items}
 }
 
 function postPage(post) {
-  const tags = post.tags.length
-    ? `<div class="tags">${post.tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>`
-    : '';
   return page({
     title: `${post.title} — ${SITE_NAME}`,
     description: post.description || post.title,
-    body: `      <article class="post">
-        <header>
-          <h1>${escapeHtml(post.title)}</h1>
-          <div class="post-meta">${postMeta(post)}</div>
-          ${tags}
-        </header>
-${post.html}
-      </article>
+    body: `${articleHtml(post)}
       <footer class="post-footer"><a href="/blog/">← All posts</a></footer>`
   });
 }

@@ -40,6 +40,17 @@ export const api = {
     }),
   remove: (token, name) =>
     request(token, 'DELETE', `/api/photos/${encodePhotoPath(name)}`),
+  listPosts: (token) => request(token, 'GET', '/api/posts'),
+  savePost: (token, post) =>
+    request(token, 'PUT', '/api/posts', {
+      body: JSON.stringify(post),
+      headers: {'content-type': 'application/json'}
+    }),
+  deletePost: (token, post) =>
+    request(token, 'DELETE', '/api/posts', {
+      body: JSON.stringify(post),
+      headers: {'content-type': 'application/json'}
+    }),
   listLinks: (token) => request(token, 'GET', '/api/links/all'),
   saveLinks: (token, links) =>
     request(token, 'PUT', '/api/links', {

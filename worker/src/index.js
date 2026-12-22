@@ -22,6 +22,13 @@
  *   GET    /api/links/all      -> every link, including hidden ones
  *   PUT    /api/links          -> replace {links}
  *   PUT    /api/paths          -> replace {paths}
+ *   GET    /api/posts          -> blog posts (Markdown in the site repo's posts/)
+ *   PUT    /api/posts          -> create/update a post {path, content, sha?, message}
+ *   DELETE /api/posts          -> delete a post {path, sha, message}
+ *
+ * Posts are committed to GitHub through its contents API, so they stay in git
+ * and the site's deploy workflow publishes them. Needs the GITHUB_TOKEN secret
+ * (fine-grained, Contents: read & write on the site repo).
  */
 
 const MANIFEST_KEY = '_manifest.json';
@@ -185,6 +192,77 @@ async function deleteThumbs(env, name) {
   await env.PHOTOS.delete(LEGACY_THUMB_PREFIX + name);
 }
 
+// -------------------------------------------------------------- blog posts
+
+const POST_PATH = /^posts\/\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*\.md$/;
+
+function postsConfig(env) {
+  return {
+    repo: env.GITHUB_REPO || 'ginoclement/ginoclement.github.io',
+    branch: env.GITHUB_BRANCH || 'master',
+    author: {
+      name: env.POSTS_AUTHOR_NAME || 'Gino Clement',
+      email: env.POSTS_AUTHOR_EMAIL || '6053220+ginoclement@users.noreply.github.com'
+    }
+  };
+}
+
+async function github(env, method, path, body) {
+  if (!env.GITHUB_TOKEN) throw new Error('GITHUB_TOKEN secret is not set on the Worker');
+  const res = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: {
+      authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      accept: 'application/vnd.github+json',
+      'user-agent': 'ginoclement-site-admin',
+      ...(body ? {'content-type': 'application/json'} : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || `GitHub ${method} failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function utf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+function base64ToUtf8(b64) {
+  return new TextDecoder().decode(b64ToBytes(b64.replace(/\s/g, '')));
+}
+
+function b64ToBytes(b64) {
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+async function listPosts(env) {
+  const {repo, branch} = postsConfig(env);
+  let entries;
+  try {
+    entries = await github(env, 'GET', `/repos/${repo}/contents/posts?ref=${branch}`);
+  } catch (err) {
+    if (err.status === 404) return [];
+    throw err;
+  }
+  const files = entries.filter((e) => e.type === 'file' && POST_PATH.test(e.path));
+  return Promise.all(
+    files.map(async (f) => {
+      const file = await github(env, 'GET', `/repos/${repo}/contents/${f.path}?ref=${branch}`);
+      return {path: f.path, sha: file.sha, content: base64ToUtf8(file.content)};
+    })
+  );
+}
+
 // ------------------------------------------------------------------- routes
 
 async function handle(request, env) {
@@ -294,6 +372,51 @@ async function handle(request, env) {
 
   const user = await requireAuth(request, env);
   if (!user) return json({error: 'unauthorized'}, 401, cors);
+
+  if (url.pathname === '/api/posts') {
+    try {
+      if (method === 'GET') return json({posts: await listPosts(env)}, 200, cors);
+      let data;
+      try {
+        data = await request.json();
+      } catch {
+        return json({error: 'bad json'}, 400, cors);
+      }
+      if (!POST_PATH.test(data.path ?? '')) {
+        return json({error: 'path must look like posts/YYYY-MM-DD-slug.md'}, 400, cors);
+      }
+      const {repo, branch, author} = postsConfig(env);
+      const message = String(data.message || `Update ${data.path}`).slice(0, 200);
+      if (method === 'PUT') {
+        if (typeof data.content !== 'string' || data.content.length > 200_000) {
+          return json({error: 'content must be a string under 200 KB'}, 400, cors);
+        }
+        const result = await github(env, 'PUT', `/repos/${repo}/contents/${data.path}`, {
+          message,
+          content: utf8ToBase64(data.content),
+          branch,
+          author,
+          committer: author,
+          // Without a sha GitHub only creates; with a stale one it refuses (409).
+          ...(data.sha ? {sha: data.sha} : {})
+        });
+        return json({path: data.path, sha: result.content.sha, commit: result.commit.sha}, 200, cors);
+      }
+      if (method === 'DELETE') {
+        const result = await github(env, 'DELETE', `/repos/${repo}/contents/${data.path}`, {
+          message,
+          sha: data.sha,
+          branch,
+          author,
+          committer: author
+        });
+        return json({deleted: data.path, commit: result.commit.sha}, 200, cors);
+      }
+    } catch (err) {
+      const status = err.status === 409 || err.status === 422 ? 409 : 502;
+      return json({error: err.message}, status, cors);
+    }
+  }
 
   if (method === 'PUT' && url.pathname === '/api/settings') {
     let data;

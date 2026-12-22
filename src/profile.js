@@ -19,7 +19,7 @@ export const ABOUT = [
     'tracking miniatures. I 3D print a lot, which is how I ended up building a map maker that ' +
     'turns any place on Earth into a printable terrain model.',
   'I also brew on a 20-gallon electric system with my own yeast propagation setup, crushed a ' +
-    'ton of grapes for wine this fall, and take a lot of photos. You’ll find those here too.'
+    'literal ton of grapes (2,200 lbs) for wine this fall, and take a lot of photos. You’ll find those here too.'
 ];
 
 export const LINKEDIN_URL = 'https://www.linkedin.com/in/ginoclement/';

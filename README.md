@@ -60,6 +60,15 @@ optional front matter (`title`, `description`, `tags`, `draft`).
 `blog/` folder). ` ```mermaid ` code blocks render as diagrams. Drafts show
 only under `npm run dev`; push to `master` to publish.
 
+Posts can also be written in the admin's **Blog** tab, with a live preview
+that uses the same renderer and styles. Saving commits the file to `posts/`
+through the Worker (GitHub contents API), so posts stay in git and the
+deploy workflow publishes them; run `git pull` before editing posts locally.
+One-time setup: create a fine-grained GitHub token limited to this repo with
+**Contents: Read and write**, then `cd worker && npx wrangler secret put
+GITHUB_TOKEN` and `npx wrangler deploy`. Optional vars: `GITHUB_REPO`,
+`GITHUB_BRANCH`, `POSTS_AUTHOR_NAME`, `POSTS_AUTHOR_EMAIL`.
+
 ## One-time setup
 
 1. **R2 bucket** — in the Cloudflare dashboard create a bucket (default name
