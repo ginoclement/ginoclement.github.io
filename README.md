@@ -63,6 +63,9 @@ M" with previous/next links, and the series gets `/blog/series/<slug>/`.
 `blog/` folder). ` ```mermaid ` code blocks render as diagrams. Drafts show
 only under `npm run dev`; push to `master` to publish.
 
+The full format and content rules (handy for AI agents writing drafts) are
+in `docs/blog-post-format.md`.
+
 Posts can also be written in the admin's **Blog** tab, with a live preview
 that uses the same renderer and styles. Saving commits the file to `posts/`
 through the Worker (GitHub contents API), so posts stay in git and the
