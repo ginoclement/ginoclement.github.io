@@ -83,7 +83,11 @@ export function serializePost(meta, body) {
 
 /** Builds a post record from its file name (YYYY-MM-DD-slug.md) and source. */
 export function postFromSource(file, source) {
-  const {meta, body} = parseFrontMatter(source);
+  const parsed = parseFrontMatter(source);
+  const meta = parsed.meta;
+  // HTML comments are notes for the writer (e.g. the admin's template):
+  // never published, not counted toward reading time.
+  const body = parsed.body.replace(/<!--[\s\S]*?-->\n?/g, '');
   const base = file.replace(/^.*\//, '').replace(/\.md$/, '');
   const fileDate = /^(\d{4}-\d{2}-\d{2})-/.exec(base)?.[1];
   const slug = meta.slug ? slugify(meta.slug) : slugify(base.replace(/^\d{4}-\d{2}-\d{2}-/, ''));

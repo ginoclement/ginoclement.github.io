@@ -11,17 +11,51 @@ import {
 import {mermaidTheme} from '../blog/mermaidTheme.js';
 import {api} from './api.js';
 
-const TEMPLATE_BODY = `Write the post here in Markdown.
+// Loaded by "+ New". Guidance lives in HTML comments, which are stripped
+// from the published post; TODO(Gino) placeholders trip the publish check.
+// Keep in step with docs/blog-post-format.md.
+const TEMPLATE_BODY = `<!--
+  Format and rules: docs/blog-post-format.md in the site repo.
+  - First person, specific, honest about gaps and trade-offs. No overclaiming.
+  - Never include hostnames, IPs, network layout, which apps accept passwords,
+    employer/client names, contact details or secrets.
+  - No counts that will change ("dozens", not a number).
+  - Headings start at ##. The first paragraph is plain prose (it gets a drop cap).
+  - Diagrams: a mermaid code block; quote labels with (), : or /.
+  These comments never appear on the site.
+-->
 
-## A heading
+TODO(Gino): Opening paragraph: what this is about and why it matters to you.
 
-Diagrams use mermaid code blocks:
+## TODO(Gino): First section
+
+TODO(Gino): The substance: what you built or did, and why.
+
+## Trade-offs
+
+TODO(Gino): What you gave up, what's still rough, what you'd do differently.
+
+<!-- A diagram, if one helps:
 
 \`\`\`mermaid
 flowchart LR
-  A[Browser] --> B[Identity provider]
+  A[Browser] --> B["Identity provider (passkeys)"]
 \`\`\`
+-->
 `;
+
+// Checked before publishing; each hit asks for confirmation.
+const PUBLISH_CHECKS = [
+  [/TODO\(Gino\)/, 'still has TODO(Gino) placeholders'],
+  [/\b(?:\d{1,3}\.){3}\d{1,3}\b/, 'contains something that looks like an IP address'],
+  [/\b[\w-]+\.(?:lan|local|internal|localdomain|home\.arpa)\b/i, 'contains something that looks like an internal hostname'],
+  [/\b(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*\S+/i, 'contains something that looks like a credential']
+];
+
+function publishIssues(form) {
+  const text = `${form.title}\n${form.description}\n${form.body.replace(/<!--[\s\S]*?-->/g, '')}`;
+  return PUBLISH_CHECKS.filter(([re]) => re.test(text)).map(([, message]) => message);
+}
 
 function today() {
   const d = new Date();
@@ -204,6 +238,12 @@ export default function BlogPanel({token, run}) {
       window.alert('Give the post a title first.');
       return;
     }
+    if (!next.draft) {
+      const issues = publishIssues(next);
+      if (issues.length && !window.confirm(`Before publishing: this post ${issues.join('; ')}.\n\nPublish anyway?`)) {
+        return;
+      }
+    }
     const isNew = !next.path;
     const path = next.path ?? pathFor(next);
     if (isNew && posts.some((p) => p.path === path)) {
@@ -348,6 +388,14 @@ export default function BlogPanel({token, run}) {
                 )}
                 <p className="drop-hint">
                   {form.path ? form.path : `New file: ${pathFor(form)}`}
+                  {' · '}
+                  <a
+                    href="https://github.com/ginoclement/ginoclement.github.io/blob/master/docs/blog-post-format.md"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    format guide ↗
+                  </a>
                   {form.path && !form.draft && (
                     <>
                       {' · '}
